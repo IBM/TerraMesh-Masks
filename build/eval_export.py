@@ -57,10 +57,10 @@ def mask_png(m):  # alpha-only PNG, coloured in CSS via mask-image
 
 def outline(m, w=2):  # w-pixel ring just outside the mask, for overlaying the GT on predictions
     m = np.asarray(m).reshape(256, 256) > 0
-    d = m.copy()
+    d = np.pad(m, w)  # pad instead of np.roll, which wraps the ring around to the opposite edge
     for _ in range(w):
         d = d | np.roll(d, 1, 0) | np.roll(d, -1, 0) | np.roll(d, 1, 1) | np.roll(d, -1, 1)
-    return mask_png(d & ~m)
+    return mask_png(d[w:-w, w:-w] & ~m)
 
 
 def read_tar(name):

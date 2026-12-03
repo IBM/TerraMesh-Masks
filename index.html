@@ -43,15 +43,20 @@
       <div><dt>Verified eval samples</dt><dd>523</dd></div>
     </dl>
   </div>
-  <div class="wrap"><div class="strip" id="strip" aria-label="Examples from the evaluation set"></div></div>
 </header>
+<section class="examples">
+  <div class="wrap">
+    <p class="hint center">Samples from the human-verified evaluation set, with the reference mask in red. Click one to compare all model predictions.</p>
+    <div class="strip" id="strip" aria-label="Examples from the evaluation set"></div>
+  </div>
+</section>
 
 <section class="band" id="explore">
   <div class="wrap">
     <div class="head">
       <h2>Explore the data</h2>
       <p class="prose">Each mask comes with a free-text label taken from OpenStreetMap and Overture semantics, so the vocabulary is open and long-tailed. A few land-cover labels such as shrubland, forest and grassland cover a large share of the masks. Most of the 31,370 labels name specific things: quarries, tidal channels, orchards, cemeteries. The samples cover every continent, following the TerraMesh sampling of MajorTOM and SSL4EO-S12.</p>
-      <p class="hint">Click a location on the map or a label in the vocabulary, or search for a label. Training samples load straight from Hugging Face.<sup><a href="#n-data">1</a></sup></p>
+      <p class="hint">Click a location on the map or a label in the vocabulary, or search for a label. Training samples load straight from Hugging Face.</p>
     </div>
     <div class="toolbar">
       <label class="search" for="q"><span class="sr">Search labels</span>
@@ -72,9 +77,10 @@
     <div class="groups" id="glegend" aria-label="Label groups"></div>
     <figure class="view">
       <div class="canvasbox"><canvas id="vocab" aria-label="Map of label embeddings"></canvas><div class="tip" hidden></div></div>
-      <figcaption><span><i class="sw dens"></i>Training labels</span><span><i class="sw dot ring"></i>Eval labels, coloured by group</span><span><i class="sw sq"></i>Classes of the selected dataset</span><sup><a href="#n-vocab">2</a></sup></figcaption>
+      <figcaption><span><i class="sw dens"></i>Training labels</span><span><i class="sw dot ring"></i>Eval labels, coloured by group</span><!-- <span><i class="sw sq"></i>Classes of the selected dataset</span> --></figcaption>
     </figure>
-    <div class="chips" id="datasets" role="group" aria-label="Compare with dataset"></div>
+    <!-- External datasets, hidden for now: <div class="chips" id="datasets" role="group" aria-label="Compare with dataset"></div> -->
+    <p class="hint center">Labels with at least 10 training masks and all eval labels, each embedded as “a satellite image of {label}.” with the OpenCLIP ViT-B/32 text encoder that TerraMind-OVS uses and projected to 2D with t-SNE. Nearby points are semantically similar; distances between clusters are not meaningful.</p>
     <div class="selection"><h3 id="sel-title">Tour</h3><span id="sel-info" class="muted"></span></div>
     <div class="gallery" id="gallery" aria-live="polite"></div>
   </div>
@@ -93,9 +99,9 @@
         <button type="button" data-metric="f1" aria-pressed="false">F1</button>
       </div>
     </div>
-    <div class="chips" id="bgroups" role="group" aria-label="Group"></div>
+    <div class="groups" id="bgroups" role="group" aria-label="Group"></div>
     <div class="bars" id="bars"></div>
-    <p class="hint center">Mean over samples with 95% confidence interval.<sup><a href="#n-metrics">3</a></sup> Selecting a group also filters the samples below.</p>
+    <p class="hint center">Mean over samples with 95% Student-t confidence interval, all models at 256 × 256 pixels. IoU (positive) is the IoU of the queried class; mIoU averages it with the background IoU. SAM-3 uses a 0.1 score threshold. TM-OVS models use all TerraMesh modalities, TM-OVS-L (S2) only Sentinel-2. Selecting a group also filters the samples below.</p>
 
     <div class="explorer" id="explorer">
       <div class="toolbar">
@@ -107,7 +113,7 @@
           <option value="worst">TerraMind worst first</option>
           <option value="gap">Largest disagreement</option>
         </select></label>
-        <label for="op">Overlay <input id="op" type="range" min="0" max="100" value="50"></label>
+        <label for="op">Overlay <input id="op" type="range" min="0" max="100" value="70"></label>
         <button type="button" class="play" id="eplay" aria-pressed="true">Pause</button>
       </div>
       <div class="rail" id="rail" aria-label="Evaluation samples"></div>
@@ -115,8 +121,8 @@
         <h3 id="elbl"></h3><span class="muted" id="einfo"></span>
         <div class="nav"><span class="muted" id="ecount"></span><button id="prev" type="button" aria-label="Previous sample">←</button><button id="next" type="button" aria-label="Next sample">→</button></div>
       </div>
+      <p class="hint center">Each panel shows one model’s prediction for the queried label in its colour, with the reference outline in red and the IoU with the reference on the right.</p>
       <div class="panels" id="panels"></div>
-      <p class="hint">Each prediction shows the reference outline in red.</p>
     </div>
   </div>
 </section>
@@ -125,7 +131,7 @@
   <div class="wrap">
     <div class="head">
       <h2>How the dataset was built</h2>
-      <p class="prose">TerraMesh-Masks pairs TerraMesh samples with map polygons and lets a vision-language model decide which ones are visible at 10&nbsp;m. Select a step to see real examples.<sup><a href="#n-review">4</a></sup></p>
+      <p class="prose">TerraMesh-Masks pairs TerraMesh samples with map polygons and lets a vision-language model decide which ones are visible at 10&nbsp;m. Select a step to see real examples.</p>
     </div>
     <div class="steps">
       <ol class="steplist" id="steplist"></ol>
@@ -157,18 +163,6 @@
   year      = {2026},
 }</pre>
     <div class="center"><button id="copy" type="button" class="btn">Copy BibTeX</button></div>
-  </div>
-</section>
-
-<section id="notes" class="notes">
-  <div class="wrap">
-    <h2>Notes</h2>
-    <ol>
-      <li id="n-data">Every sample on this page comes from the public Hugging Face repositories. Training samples are read with HTTP range requests from the WebDataset shards, using a precomputed byte-offset index, so only the bytes of one sample are downloaded.</li>
-      <li id="n-vocab">Labels with at least 10 training masks, all eval labels and the class lists of seven common EO segmentation datasets. Each label is embedded as “a satellite image of {label}.” with the OpenCLIP ViT-B/32 text encoder that TerraMind-OVS uses. The embeddings are projected to 2D with t-SNE (cosine distance, perplexity 40). Nearby points are semantically similar; distances between clusters are not meaningful.</li>
-      <li id="n-metrics">All models predict at 256 × 256 pixels. IoU (positive) is the IoU of the queried class, and mIoU averages it with the IoU of the background. Confidence intervals are Student-t intervals over samples. For RemoteSAM, SegEarth-OV and DINO Soars, background IoU is derived from TP/FP/FN counts. SAM-3 masks use a 0.1 score threshold. TM-OVS models use all TerraMesh modalities as input, TM-OVS-L (S2) only Sentinel-2.</li>
-      <li id="n-review">Four experts gave 4,211 reviews of 2,300 candidate masks from the validation split, rating each as valid, unsure or invalid. A mask enters the benchmark with at least two valid reviews and no invalid one. Duplicate images keep the rarer label, and each label is capped at 10 samples. Of all reviews, 44% were valid, 29% invalid and 28% unsure; pairwise agreement was 62 to 83%.</li>
-    </ol>
   </div>
 </section>
 

@@ -175,7 +175,7 @@ function drawWorld() {
 
 // Vocabulary map, drawn at its CSS size so labels stay 12px on every screen
 const voc = $("vocab"), vctx = voc.getContext("2d"), VP = 18;
-let VW = 0, VH = 0, ds = 0;
+let VW = 0, VH = 0, ds = -1;  // -1 hides the external datasets; set 0 and uncomment #datasets code to bring them back
 const PTS = vocab.points.map(p => ({ ...p, r: p.n ? .8 + Math.log10(p.n) * .75 : 0 }));
 function sizeVocab() {
   const w = Math.round(voc.parentElement.clientWidth); if (!w || w === VW) return;
@@ -215,11 +215,11 @@ function drawVocab() {
   const selP = PTS.find(p => p.l === sel);
   placeLabels(c, [...(selP ? [text(selP, 600)] : []), ...dsPts.map(pill), ...ev.filter(p => !grp || p.g === grp).map(p => text(p, 400))]);
   if (selP && !selP.g) { c.beginPath(); c.arc(selP.px, selP.py, 7, 0, 7); c.strokeStyle = css("--accent"); c.lineWidth = 2; c.stroke(); }
-  document.querySelectorAll("#datasets button").forEach((b, i) => b.setAttribute("aria-pressed", i === ds));
+  // document.querySelectorAll("#datasets button").forEach((b, i) => b.setAttribute("aria-pressed", i === ds));
 }
 new ResizeObserver(sizeVocab).observe(voc.parentElement);
-$("datasets").innerHTML = vocab.datasets.map(d => `<button type="button" aria-pressed="false">${esc(d)}</button>`).join("");
-$("datasets").onclick = e => { const b = e.target.closest("button"); if (!b) return; ds = [...b.parentElement.children].indexOf(b); drawVocab(); };
+// $("datasets").innerHTML = vocab.datasets.map(d => `<button type="button" aria-pressed="false">${esc(d)}</button>`).join("");
+// $("datasets").onclick = e => { const b = e.target.closest("button"); if (!b) return; ds = [...b.parentElement.children].indexOf(b); drawVocab(); };
 
 // Hover + click for both canvases
 function canvasPos(cv, e, W, H) { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * W / r.width, (e.clientY - r.top) * H / r.height, e.clientX - r.left, e.clientY - r.top, r]; }
@@ -245,7 +245,7 @@ function vocabHit(e) {
   return { best, cx, cy, r };
 }
 voc.onmousemove = e => { const { best: p, cx, cy, r } = vocabHit(e);
-  showTip(voc, p ? `<b>${esc(cap(p.l))}</b><br>${[p.n ? `${fmt(p.n)} training masks` : "Not in the training set", p.g ? `Eval · ${esc(p.g)}` : null, p.d.length ? p.d.map(i => vocab.datasets[i]).join(", ") : null].filter(Boolean).join("<br>")}` : "", cx, cy, r); };
+  showTip(voc, p ? `<b>${esc(cap(p.l))}</b><br>${[p.n ? `${fmt(p.n)} training masks` : "Not in the training set", p.g ? `Eval · ${esc(p.g)}` : null, ds >= 0 && p.d.length ? p.d.map(i => vocab.datasets[i]).join(", ") : null].filter(Boolean).join("<br>")}` : "", cx, cy, r); };
 voc.onmouseleave = () => showTip(voc, "");
 voc.onclick = e => { const p = vocabHit(e).best; if (p) select("label", p.l); };
 
@@ -265,13 +265,9 @@ document.querySelectorAll("[data-src]").forEach(b => b.onclick = () => {
   select(state.kind === "tour" ? "label" : state.kind, state.value);
 });
 
-// Tour: next dataset every 3.5 s, a new eval label every 7 s
+// Tour: a new eval label every 7 s (external-dataset rotation disabled: ds = (ds + 1) % vocab.datasets.length)
 const tourLabels = [...new Set(EVAL.map(s => s.label))];
-let tick = 0;
-const tour = autoplay($("tour"), $("explore"), 3500, () => {
-  ds = (ds + 1) % vocab.datasets.length;
-  if (tick++ % 2) select("tour", pick(tourLabels), true); else drawVocab();
-}, ["Pause tour", "Resume tour"]);
+const tour = autoplay($("tour"), $("explore"), 7000, () => select("tour", pick(tourLabels), true), ["Pause tour", "Resume tour"]);
 select("tour", pick(tourLabels), true);
 
 // ---------- Benchmark bars: overall by default, a group chip switches all bars
@@ -284,10 +280,10 @@ $("bars").innerHTML = ORDER.map(m => `<span class="name ${TM.includes(m) ? "tm" 
 function drawBars() {
   const R = bench.results[bgroup], max = Math.max(...ORDER.map(m => R[m][metric][0] + R[m][metric][1]), 1) * 1.05;
   const tracks = $("bars").querySelectorAll(".track"), vals = $("bars").querySelectorAll(".v");
-  const rank = Object.fromEntries([...ORDER].sort((a, b) => R[b][metric][0] - R[a][metric][0]).map((m, k) => [m, k]));
+  const O = bench.results.Overall, rank = Object.fromEntries([...ORDER].sort((a, b) => O[b][metric][0] - O[a][metric][0]).map((m, k) => [m, k]));
   const cells = $("bars").children;
   ORDER.forEach((m, i) => { const [v, ci] = R[m][metric];
-    for (let k = 0; k < 3; k++) cells[3 * i + k].style.order = 3 * rank[m] + k;  // best first
+    for (let k = 0; k < 3; k++) cells[3 * i + k].style.order = 3 * rank[m] + k;  // order of Overall, kept for every group
     tracks[i].querySelector(".fill").style.width = `${v / max * 100}%`;
     Object.assign(tracks[i].querySelector(".ci").style, { left: `${Math.max(0, v - ci) / max * 100}%`, width: `${(Math.min(v + ci, max) - Math.max(0, v - ci)) / max * 100}%` });
     vals[i].innerHTML = `<b>${v.toFixed(1)}</b> ± ${ci.toFixed(1)}`; });
@@ -323,11 +319,11 @@ async function show(i) {
   $("elbl").textContent = cap(s.label);
   $("einfo").innerHTML = `<i class="sw dot" style="background:${GROUP_COLORS[s.group]}"></i>${esc(s.group)} · ${esc(where(s))} · ${esc(s.source)} · ${s.date}`;
   const d = await evalSample(s.id); if (list[cur] !== s) return;
-  const img = `<img alt="" src="data:image/jpeg;base64,${d.rgb}">`, line = ovl(d.gtl, "var(--gt)", "line");
+  const img = `<img alt="" src="data:image/jpeg;base64,${d.rgb}">`, line = ovl(d.gtl, "var(--gt)", "line"), ref = ovl(d.gtl, "var(--gt)", "line ref");
   $("panels").innerHTML = `<div class="panel"><div class="img">${img}</div><div class="cap"><b>Sentinel-2 RGB</b></div></div>
-    <div class="panel"><div class="img">${img}${ovl(d.gt, "var(--gt)")}${line}</div><div class="cap"><b><i class="sw" style="background:var(--gt)"></i>Reference</b><span class="muted">${esc(cap(s.syn[0] ?? ""))}</span></div></div>` +
+    <div class="panel"><div class="img">${img}${ovl(d.gt, "var(--gt)")}${line}</div><div class="cap"><b><i class="sw" style="background:var(--gt)"></i>Reference</b></div></div>` +
     MODELS.map(m => { const v = s.iou[m], p = d.pred[m];
-      return `<div class="panel"><div class="img">${img}${p ? ovl(p, MODEL_COLORS[m]) + line : '<div class="missing">Prediction not published yet</div>'}</div>
+      return `<div class="panel"><div class="img" style="box-shadow:inset 0 0 0 3px ${MODEL_COLORS[m]}">${img}${p ? ovl(p, MODEL_COLORS[m]) + ref : '<div class="missing">Prediction not published yet</div>'}</div>
       <div class="cap"><b><i class="sw" style="background:${MODEL_COLORS[m]}"></i>${esc(m)}</b><span class="iou">${v == null ? "–" : v.toFixed(1)}</span></div><div class="bar"><i style="width:${v ?? 0}%;background:${MODEL_COLORS[m]}"></i></div></div>`; }).join("");
 }
 function openEval(id) {
