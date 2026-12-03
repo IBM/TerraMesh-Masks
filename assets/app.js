@@ -81,12 +81,14 @@ function evalCard(s, tag = "") {
 }
 
 // ---------- Explore: world map + vocabulary map + gallery
-const [grid, vocab, trainMeta] = await Promise.all([J("data/train/grid.json"), J("data/vocab.json"), J("data/train/meta.json").catch(() => null)]);
+const [grid, vocab, trainMeta, LOCAL] = await Promise.all([J("data/train/grid.json"), J("data/vocab.json"), J("data/train/meta.json").catch(() => null), J("data/train/local.json")]);
 const fnv = s => { let h = 0x811c9dc5; for (const c of new TextEncoder().encode(s)) h = Math.imul(h ^ c, 0x01000193) >>> 0; return h; };
 const bucketCache = new Map();
 const bucket = path => { if (!bucketCache.has(path)) bucketCache.set(path, J(path).catch(() => ({}))); return bucketCache.get(path); };
 const trainByLabel = async l => trainMeta ? ((await bucket(`data/train/label/${fnv(l) % trainMeta.label_buckets}.json`))[l] || []) : [];
-const trainByCell = async (cx, cy) => trainMeta ? ((await bucket(`data/train/cell/${Math.floor(cx / 10)}_${Math.floor(cy / 10)}.json`))[`${cx},${cy}`] || []) : [];
+// Local preview set (data/train/local, served with the site): samples in the 1° cell first, then the nearest ones
+const nearest = (lon, lat, n) => LOCAL.map(r => [r, (r.lon - lon) ** 2 * Math.cos(lat * Math.PI / 180) ** 2 + (r.lat - lat) ** 2])
+  .sort((a, b) => a[1] - b[1]).slice(0, n).map(a => a[0]);
 
 let state = { kind: "tour", value: null }, src = "both", highlight = { ev: [], tr: [] };
 
@@ -96,6 +98,13 @@ const enqueue = job => { queue.push(job); run(); };
 const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 
 function trainCard(r) {
+  if (r.id != null) {  // local preview: RGB jpg + mask and outline PNGs, drawn like the eval cards
+    const el = document.createElement("div"), b = `data/train/local/${r.id}`;
+    el.className = "card"; el.title = `${cap(r.l)} · ${r.k}`;
+    el.innerHTML = `<div class="img"><img alt="" src="${b}.jpg">${ovlSrc(`${b}_m.png`, "var(--gt)")}${ovlSrc(`${b}_o.png`, "var(--gt)", "line")}<span class="tag">train</span></div>
+      <b>${esc(cap(r.l))}</b><span>${esc(where({ country: r.c, lat: r.lat, lon: r.lon }))}</span>`;
+    return el;
+  }
   const el = document.createElement("div");
   el.className = "card";
   el.innerHTML = `<div class="img"><div class="loading"></div><span class="tag">train</span></div><b>${esc(cap(r.l))}</b><span>${esc(where({ country: r.c, lat: r.lat, lon: r.lon }))}</span>`;
@@ -124,7 +133,8 @@ async function select(kind, value, fromTour = false) {
   if (kind === "label" || kind === "tour") {
     const l = value.toLowerCase();
     ev = EVAL.filter(s => s.label.toLowerCase() === l);
-    tr = await trainByLabel(value);
+    tr = LOCAL.filter(r => r.l === value);
+    if (!tr.length && kind === "label") tr = await trainByLabel(value);  // searched or clicked label without a local preview
     const n = vocab.points.find(p => p.l === value)?.n;
     title.textContent = `${kind === "tour" ? "Tour · " : ""}${cap(value)}`;
     info.textContent = [n ? `${fmt(n)} training masks` : null, ev.length ? `${ev.length} eval sample${ev.length > 1 ? "s" : ""} (${ev[0].group})` : null].filter(Boolean).join(" · ");
@@ -134,10 +144,10 @@ async function select(kind, value, fromTour = false) {
   } else if (kind === "cell") {
     const [cx, cy] = value;
     ev = EVAL.filter(s => Math.floor(s.lon) === cx && Math.floor(s.lat) === cy);
-    tr = await trainByCell(cx, cy);
+    tr = nearest(cx + .5, cy + .5, 12);
     const c = gridIndex.get(`${cx},${cy}`);
     title.textContent = `${Math.abs(cy)}–${Math.abs(cy) + 1}°${cy < 0 ? "S" : "N"}, ${Math.abs(cx)}–${Math.abs(cx) + 1}°${cx < 0 ? "W" : "E"}`;
-    info.textContent = c ? `${fmt(c[2])} training samples, ${fmt(c[3])} masks in this cell` : "No training samples in this cell";
+    info.textContent = `${c ? `${fmt(c[2])} training samples, ${fmt(c[3])} masks in this cell` : "No training samples in this cell"} · nearest preview samples below`;
   }
   if (state.value !== value) return;  // a newer selection arrived meanwhile
   highlight = { ev, tr };
@@ -325,9 +335,11 @@ document.querySelectorAll("[data-metric]").forEach(b => b.onclick = () => {
 
 // ---------- Radar plots: per-label mIoU, sorted per model (supplementary figure); hover links all plots
 J("data/radar.json").then(({ labels: L }) => {
+  const ORD = {};  // per model: rank -> label index
   const RAD = ["TM-OVS-L (S2)", "SAM-3", "RemoteSAM", "DINOv3.txt", "DINO Soars", "SegEarth-OV", "GeoPixel"];
   const plot = (m, S) => {
     const r0 = S / 2 - 4, col = MODEL_COLORS[m], pos = [];
+    ORD[m] = [...L.keys()].sort((a, b) => L[b].v[m] - L[a].v[m]);
     [...L.keys()].sort((a, b) => L[b].v[m] - L[a].v[m]).forEach((i, k) => {
       const a = 2 * Math.PI * k / L.length - Math.PI / 2, r = r0 * L[i].v[m] / 100; pos[i] = [S / 2 + r * Math.cos(a), S / 2 + r * Math.sin(a), k]; });
     const poly = [...L.keys()].sort((a, b) => pos[a][2] - pos[b][2]).map(i => pos[i].slice(0, 2).map(v => v.toFixed(1)).join(",")).join(" ");
@@ -340,11 +352,13 @@ J("data/radar.json").then(({ labels: L }) => {
   $("radars").innerHTML = plot(RAD[0], 420) + `<div class="small">${RAD.slice(1).map(m => plot(m, 220)).join("")}</div>`;
   const focus = i => { const l = L[i];
     $("rlabel").innerHTML = `<i class="sw dot" style="background:${GROUP_COLORS[l.g]}"></i>${esc(cap(l.l))}`;
-    $("rinfo").textContent = `${l.g} · ${l.n} eval sample${l.n > 1 ? "s" : ""} · hover a point to switch`;
+    $("rinfo").textContent = `${l.g} · ${l.n} eval sample${l.n > 1 ? "s" : ""}`;
     $("radars").querySelectorAll(".radar").forEach(r => { const pt = r.querySelector(`.pt[data-i="${i}"]`);
       r.querySelector(".pt.hit")?.classList.remove("hit"); pt.classList.add("hit"); pt.parentNode.append(pt);
       r.querySelector(".val").textContent = `${l.v[r.dataset.m].toFixed(1)}% mIoU`; }); };
-  $("radars").onmouseover = e => { const t = e.target.closest(".pt"); if (t) focus(+t.dataset.i); };
+  $("radars").onpointermove = e => { const svg = e.target.closest("svg"); if (!svg) return;  // the label at the cursor angle
+    const b = svg.getBoundingClientRect(), a = Math.atan2(e.clientY - b.top - b.height / 2, e.clientX - b.left - b.width / 2) + Math.PI / 2;
+    const o = ORD[svg.parentNode.dataset.m]; focus(o[Math.round((a + 2 * Math.PI) % (2 * Math.PI) / (2 * Math.PI) * o.length) % o.length]); };
   focus(L.findIndex(l => l.l === "athletic running track"));  // a label where the models differ strongly
 });
 
