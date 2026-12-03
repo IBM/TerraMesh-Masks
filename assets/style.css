@@ -47,6 +47,8 @@ sup a { text-decoration: none; font-weight: 600; padding-inline: 1px; }
 .menu a:hover, .ext a:hover { color: var(--accent); }
 .ext { display: flex; gap: 1rem; }
 .ext a, .links a { display: inline-flex; align-items: center; gap: .4em; }
+.themebtn { font: 1.1rem/1 var(--f-body); color: var(--muted); background: none; border: 1px solid var(--line); border-radius: 50%; width: 34px; height: 34px; cursor: pointer; flex: none; }
+.themebtn:hover { color: var(--accent); border-color: var(--accent); }
 .ic { width: 1.05em; height: 1.05em; flex: none; }
 @media (max-width: 760px) { .ext { display: none; } .menu { margin-right: 0; } .bar { gap: 1rem; } }
 
@@ -154,6 +156,8 @@ figcaption { display: flex; flex-wrap: wrap; justify-content: center; gap: .3rem
 .bars .v b { color: var(--fg); font-weight: 500; }
 
 /* Radar plots: one large, six small */
+.rhead { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: .2rem .8rem; min-height: 2.2rem; text-align: center; }
+.rhead h3 { font-size: 1.5rem; }
 .radars { display: grid; grid-template-columns: 2fr 3fr; gap: 1rem; align-items: center; }
 .radars .small { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; }
 @media (max-width: 760px) { .radars { grid-template-columns: 1fr; } .radars .small { grid-template-columns: repeat(2, 1fr); } }

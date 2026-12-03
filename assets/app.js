@@ -41,6 +41,13 @@ function autoplay(btn, scope, ms, step, [onTxt, offTxt]) {
   return { stop: () => set(false) };
 }
 
+// ---------- Light/dark switch (stored per browser; canvases redraw via the observer at the bottom)
+$("theme").onclick = () => {
+  const root = document.documentElement, dark = getComputedStyle(root).colorScheme.includes("dark");  // what is rendered now
+  root.dataset.theme = dark ? "light" : "dark";
+  try { localStorage.setItem("theme", root.dataset.theme); } catch {}
+};
+
 // ---------- Eval data (shared by hero, explore and benchmark)
 const evalIdx = await J("data/eval/index.json");
 const EVAL = evalIdx.samples, MODELS = evalIdx.models;
@@ -328,13 +335,17 @@ J("data/radar.json").then(({ labels: L }) => {
       ${[.25, .5, .75, 1].map(f => `<circle class="grid" cx="${S / 2}" cy="${S / 2}" r="${r0 * f}"/>`).join("")}
       <polygon points="${poly}" fill="${col}" fill-opacity=".15"/>
       ${pos.map(([x, y], i) => `<circle class="pt" data-i="${i}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${S > 300 ? 3.2 : 4}" fill="${col}"/>`).join("")}
-      </svg><b>${esc(m)}</b><span class="val">${S > 300 ? "Hover a point" : ""}</span></div>`;
+      </svg><b>${esc(m)}</b><span class="val"></span></div>`;
   };
   $("radars").innerHTML = plot(RAD[0], 420) + `<div class="small">${RAD.slice(1).map(m => plot(m, 220)).join("")}</div>`;
-  $("radars").onmouseover = e => { const t = e.target.closest(".pt"); if (!t) return; const i = +t.dataset.i, l = L[i];
-    $("radars").querySelectorAll(".radar").forEach(r => { const m = r.dataset.m, pt = r.querySelector(`.pt[data-i="${i}"]`);
+  const focus = i => { const l = L[i];
+    $("rlabel").innerHTML = `<i class="sw dot" style="background:${GROUP_COLORS[l.g]}"></i>${esc(cap(l.l))}`;
+    $("rinfo").textContent = `${l.g} · ${l.n} eval sample${l.n > 1 ? "s" : ""} · hover a point to switch`;
+    $("radars").querySelectorAll(".radar").forEach(r => { const pt = r.querySelector(`.pt[data-i="${i}"]`);
       r.querySelector(".pt.hit")?.classList.remove("hit"); pt.classList.add("hit"); pt.parentNode.append(pt);
-      r.querySelector(".val").textContent = m === RAD[0] ? `${cap(l.l)} · ${l.g} · ${l.n} sample${l.n > 1 ? "s" : ""} · ${l.v[m].toFixed(1)}` : l.v[m].toFixed(1); }); };
+      r.querySelector(".val").textContent = `${l.v[r.dataset.m].toFixed(1)}% mIoU`; }); };
+  $("radars").onmouseover = e => { const t = e.target.closest(".pt"); if (t) focus(+t.dataset.i); };
+  focus(L.findIndex(l => l.l === "athletic running track"));  // a label where the models differ strongly
 });
 
 // ---------- Eval explorer
