@@ -23,6 +23,8 @@ unpack = lambda b: np.unpackbits(np.frombuffer(b, np.uint8))
 PREDS = {  # model -> (parquet, column, decoder to flat 0/1)
     "TM-large-S2": ("tm_large_s2_s2l2a_predictions.parquet", "TM-large-S2", np.asarray),
     "TM-large": ("tm_large_s2l2a_predictions.parquet", "TM-large", np.asarray),
+    "TM-base": ("tm_base_s2l2a_predictions.parquet", "TM-base", np.asarray),
+    "TM-small": ("tm_small_s2l2a_predictions.parquet", "TM-small", np.asarray),
     "GeoPixel": ("geopixel_eval_predictions.parquet", "GeoPixel", np.asarray),
     "SegEarth-OV": ("segearth_eval_predictions.parquet", "pred", unpack),
     "DINO Soars": ("dinosoars_eval_predictions.parquet", "pred", unpack),
