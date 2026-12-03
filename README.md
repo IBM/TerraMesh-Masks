@@ -2,7 +2,7 @@
 [![arXiv](https://img.shields.io/badge/arXiv-2611.08081-b31b1b?logo=arxiv)](https://arxiv.org/abs/2611.08081)
 [![NeurIPS](https://img.shields.io/badge/Conference-NeurIPS-68448B)](https://neurips.cc/virtual/2026/loc/paris/poster/139302)
 [![HuggingFace](https://img.shields.io/badge/Hugging_Face-TerraMesh_Masks-FFD21E?logo=huggingface)](https://huggingface.co/datasets/ibm-esa-geospatial/TerraMesh-Masks)
-[![HuggingFace](https://img.shields.io/badge/Hugging_Face-TerraMesh_Masks_Eval-FFD21E?logo=huggingface)](https://huggingface.co/datasets/ibm-esa-geospatial/TerraMesh-Masks-Eval)
+[![HuggingFace](https://img.shields.io/badge/Hugging_Face-Eval-FFD21E?logo=huggingface)](https://huggingface.co/datasets/ibm-esa-geospatial/TerraMesh-Masks-Eval)
 
 # TerraMesh-Masks
  
