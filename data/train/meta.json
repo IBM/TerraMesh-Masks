@@ -1,0 +1,1 @@
+{"rgb":"https://huggingface.co/datasets/ibm-esa-geospatial/TerraMesh/resolve/ada84038b9d383d44e62fd2ee71a7535e112489e/train/S2RGB/","mask":"https://huggingface.co/datasets/ibm-esa-geospatial/TerraMesh-Masks/resolve/9e529da0b0303414f5ce697ea3efea14962bb9a9/train/BINARY_MASK/","label_buckets":256}

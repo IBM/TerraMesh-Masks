@@ -1,0 +1,5 @@
+build/out/
+.claude/
+.DS_Store
+logs/
+__pycache__/

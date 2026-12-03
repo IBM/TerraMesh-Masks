@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>TerraMesh-Masks</title>
+<meta name="description" content="TerraMesh-Masks: 16 million text-labelled masks for open-vocabulary segmentation of Sentinel imagery, and a human-verified benchmark of 523 samples.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Condensed:wght@500;600&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+<nav class="topbar" aria-label="Sections">
+  <div class="wrap bar">
+    <a class="brand" href="#top">TerraMesh-Masks</a>
+    <div class="menu">
+      <a href="#explore">Explore</a><a href="#benchmark">Benchmark</a><a href="#method">Dataset</a><a href="#model">Model</a><a href="#cite">Citation</a>
+    </div>
+    <div class="ext"><a href="https://arxiv.org/abs/2611.08081">Paper</a><a href="https://github.com/IBM/TerraMesh-Masks">Code</a><a href="https://huggingface.co/datasets/ibm-esa-geospatial/TerraMesh-Masks">Data</a></div>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <div class="wrap center">
+    <p class="eyebrow">NeurIPS 2026</p>
+    <h1>TerraMesh-Masks</h1>
+    <p class="lede">Open-vocabulary segmentation for Earth observation. Millions of text-labelled masks on multimodal Sentinel imagery, and a human-verified benchmark.</p>
+    <p class="authors">Benedikt Blumenstiel<sup>1,2*</sup> · Hugues Devimeux<sup>1,2*</sup> · Johannes Jakubik<sup>1</sup> · Konrad Schindler<sup>2</sup></p>
+    <p class="affil"><sup>1</sup>IBM Research &nbsp; <sup>2</sup>ETH Zurich &nbsp; <sup>*</sup>Equal contribution</p>
+    <nav class="links" aria-label="Resources">
+      <a href="https://arxiv.org/abs/2611.08081">Paper</a>
+      <a href="https://github.com/IBM/TerraMesh-Masks">Code</a>
+      <a href="https://huggingface.co/datasets/ibm-esa-geospatial/TerraMesh-Masks">Training data</a>
+      <a href="https://huggingface.co/datasets/ibm-esa-geospatial/TerraMesh-Masks-Eval">Benchmark</a>
+      <a href="https://huggingface.co/ibm-esa-geospatial/TerraMind-1.0-OVS">Model</a>
+    </nav>
+    <dl class="stats">
+      <div><dt>Training masks</dt><dd>16.1M</dd></div>
+      <div><dt>Annotated samples</dt><dd>7.7M</dd></div>
+      <div><dt>Distinct labels</dt><dd>31,370</dd></div>
+      <div><dt>Verified eval samples</dt><dd>523</dd></div>
+    </dl>
+  </div>
+  <div class="wrap"><div class="strip" id="strip" aria-label="Examples from the evaluation set"></div></div>
+</header>
+
+<section class="band" id="explore">
+  <div class="wrap">
+    <div class="head">
+      <h2>Explore the data</h2>
+      <p class="prose">Each mask comes with a free-text label taken from OpenStreetMap and Overture semantics, so the vocabulary is open and long-tailed. A few land-cover labels such as shrubland, forest and grassland cover a large share of the masks. Most of the 31,370 labels name specific things: quarries, tidal channels, orchards, cemeteries. The samples cover every continent, following the TerraMesh sampling of MajorTOM and SSL4EO-S12.</p>
+      <p class="hint">Click a location on the map or a label in the vocabulary, or search for a label. Training samples load straight from Hugging Face.<sup><a href="#n-data">1</a></sup></p>
+    </div>
+    <div class="toolbar">
+      <label class="search" for="q"><span class="sr">Search labels</span>
+        <input id="q" type="search" placeholder="Search labels, e.g. salt pan" autocomplete="off" list="labels-dl">
+        <datalist id="labels-dl"></datalist>
+      </label>
+      <div class="seg" role="group" aria-label="Show samples from">
+        <button type="button" data-src="both" aria-pressed="true">Train + eval</button>
+        <button type="button" data-src="train" aria-pressed="false">Train</button>
+        <button type="button" data-src="eval" aria-pressed="false">Eval</button>
+      </div>
+      <button type="button" class="play" id="tour" aria-pressed="true">Pause tour</button>
+    </div>
+    <figure class="view">
+      <div class="canvasbox"><canvas id="world" aria-label="World map of training and evaluation samples"></canvas><div class="tip" hidden></div></div>
+      <figcaption><span><i class="sw dens"></i>Training samples per 1° cell</span><span><i class="sw dot ring"></i>Eval samples, coloured by group</span></figcaption>
+    </figure>
+    <div class="groups" id="glegend" aria-label="Label groups"></div>
+    <figure class="view">
+      <div class="canvasbox"><canvas id="vocab" aria-label="Map of label embeddings"></canvas><div class="tip" hidden></div></div>
+      <figcaption><span><i class="sw dens"></i>Training labels</span><span><i class="sw dot ring"></i>Eval labels, coloured by group</span><span><i class="sw sq"></i>Classes of the selected dataset</span><sup><a href="#n-vocab">2</a></sup></figcaption>
+    </figure>
+    <div class="chips" id="datasets" role="group" aria-label="Compare with dataset"></div>
+    <div class="selection"><h3 id="sel-title">Tour</h3><span id="sel-info" class="muted"></span></div>
+    <div class="gallery" id="gallery" aria-live="polite"></div>
+  </div>
+</section>
+
+<section id="benchmark">
+  <div class="wrap">
+    <div class="head">
+      <h2>Benchmark</h2>
+      <p class="prose">TerraMesh-Masks-Eval holds 523 human-verified samples covering 207 labels in 14 groups. General-purpose models transfer poorly to 10&nbsp;m imagery. SAM-3 and DINOv3.txt reach 11% and 16% IoU on the queried class, while TerraMind-OVS-L, trained on TerraMesh-Masks, reaches 35%. DINOv3.txt, SegEarth-OV and DINO Soars tend to over-segment, with high recall but low precision. TerraMind-OVS leads in most groups and is strongest on water and land cover. Small built structures such as transport, utilities and recreation stay hard for every model, and GeoPixel handles them best.</p>
+    </div>
+    <div class="toolbar">
+      <div class="seg" role="group" aria-label="Metric">
+        <button type="button" data-metric="iou" aria-pressed="true">IoU (positive)</button>
+        <button type="button" data-metric="miou" aria-pressed="false">mIoU</button>
+        <button type="button" data-metric="f1" aria-pressed="false">F1</button>
+      </div>
+    </div>
+    <div class="chips" id="bgroups" role="group" aria-label="Group"></div>
+    <div class="bars" id="bars"></div>
+    <p class="hint center">Mean over samples with 95% confidence interval.<sup><a href="#n-metrics">3</a></sup> Selecting a group also filters the samples below.</p>
+
+    <div class="explorer" id="explorer">
+      <div class="toolbar">
+        <label for="grp">Group <select id="grp"><option value="">All groups</option></select></label>
+        <label for="eq">Label <input id="eq" type="search" placeholder="e.g. quarry" autocomplete="off"></label>
+        <label for="sort">Sort <select id="sort">
+          <option value="id">Sample ID</option>
+          <option value="best">TerraMind best first</option>
+          <option value="worst">TerraMind worst first</option>
+          <option value="gap">Largest disagreement</option>
+        </select></label>
+        <label for="op">Overlay <input id="op" type="range" min="0" max="100" value="50"></label>
+        <button type="button" class="play" id="eplay" aria-pressed="true">Pause</button>
+      </div>
+      <div class="rail" id="rail" aria-label="Evaluation samples"></div>
+      <div class="selection">
+        <h3 id="elbl"></h3><span class="muted" id="einfo"></span>
+        <div class="nav"><span class="muted" id="ecount"></span><button id="prev" type="button" aria-label="Previous sample">←</button><button id="next" type="button" aria-label="Next sample">→</button></div>
+      </div>
+      <div class="panels" id="panels"></div>
+      <p class="hint">Each prediction shows the reference outline in red.</p>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="method">
+  <div class="wrap">
+    <div class="head">
+      <h2>How the dataset was built</h2>
+      <p class="prose">TerraMesh-Masks pairs TerraMesh samples with map polygons and lets a vision-language model decide which ones are visible at 10&nbsp;m. Select a step to see real examples.<sup><a href="#n-review">4</a></sup></p>
+    </div>
+    <div class="steps">
+      <ol class="steplist" id="steplist"></ol>
+      <div class="stepbox" id="stepbox" aria-live="polite"></div>
+    </div>
+  </div>
+</section>
+
+<section id="model">
+  <div class="wrap">
+    <div class="head">
+      <h2>TerraMind-OVS</h2>
+      <p class="prose">We adapt TerraMind to open-vocabulary segmentation. The multimodal input is encoded by TerraMind, while a frozen CLIP text encoder with a small MLP embeds the query. The decoder predicts 196 binary-mask tokens on a 14&nbsp;×&nbsp;14 grid, which a separately trained mask tokenizer decodes into pixels. Continued pretraining on TerraMesh-Masks takes about 3% of the original TerraMind training, around 250 A100 GPU hours for TerraMind-OVS-L.</p>
+    </div>
+    <figure class="paperfig">
+      <img src="assets/img/architecture.png" alt="TerraMind-OVS architecture: multimodal inputs encoded by TerraMind, text query encoded by a frozen CLIP text encoder and MLP, decoder predicting binary mask tokens that are de-tokenized into a mask" width="2400" height="788">
+      <figcaption>Multimodal inputs are patchified and encoded with TerraMind. The text query passes through a frozen CLIP text encoder followed by an MLP. Both embeddings are the context for the TerraMind decoder, which predicts the binary mask tokens. At inference, the predicted tokens are de-tokenized into a mask.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="band" id="cite">
+  <div class="wrap">
+    <h2>Citation</h2>
+    <pre id="bib">@inproceedings{blumenstiel2026terrameshmasks,
+  title     = {TerraMesh-Masks: Open-Vocabulary Segmentation for Earth Observation},
+  author    = {Blumenstiel, Benedikt and Devimeux, Hugues and Jakubik, Johannes and Schindler, Konrad},
+  booktitle = {Advances in Neural Information Processing Systems},
+  year      = {2026},
+}</pre>
+    <div class="center"><button id="copy" type="button" class="btn">Copy BibTeX</button></div>
+  </div>
+</section>
+
+<section id="notes" class="notes">
+  <div class="wrap">
+    <h2>Notes</h2>
+    <ol>
+      <li id="n-data">Every sample on this page comes from the public Hugging Face repositories. Training samples are read with HTTP range requests from the WebDataset shards, using a precomputed byte-offset index, so only the bytes of one sample are downloaded.</li>
+      <li id="n-vocab">Labels with at least 10 training masks, all eval labels and the class lists of seven common EO segmentation datasets. Each label is embedded as “a satellite image of {label}.” with the OpenCLIP ViT-B/32 text encoder that TerraMind-OVS uses. The embeddings are projected to 2D with t-SNE (cosine distance, perplexity 40). Nearby points are semantically similar; distances between clusters are not meaningful.</li>
+      <li id="n-metrics">All models predict at 256 × 256 pixels. IoU (positive) is the IoU of the queried class, and mIoU averages it with the IoU of the background. Confidence intervals are Student-t intervals over samples. For RemoteSAM, SegEarth-OV and DINO Soars, background IoU is derived from TP/FP/FN counts. SAM-3 masks use a 0.1 score threshold. TM-OVS models use all TerraMesh modalities as input, TM-OVS-L (S2) only Sentinel-2.</li>
+      <li id="n-review">Four experts gave 4,211 reviews of 2,300 candidate masks from the validation split, rating each as valid, unsure or invalid. A mask enters the benchmark with at least two valid reviews and no invalid one. Duplicate images keep the rarer label, and each label is capped at 10 samples. Of all reviews, 44% were valid, 29% invalid and 28% unsure; pairwise agreement was 62 to 83%.</li>
+    </ol>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <p>Mask annotations: ODbL, derived from OpenStreetMap and Overture Maps. Images: CC-BY-SA 4.0 via TerraMesh (SSL4EO-S12 v1.1, MajorTOM-Core, Copernicus DEM). Code: Apache 2.0.</p>
+    <p>TerraMesh is part of the FAST-EO project funded by the European Space Agency Φ-lab.</p>
+  </div>
+</footer>
+<script src="https://cdn.jsdelivr.net/npm/d3-array@3.2.4/dist/d3-array.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/d3-geo@3.1.1/dist/d3-geo.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
+<script type="module" src="assets/app.js"></script>
+</body>
+</html>
