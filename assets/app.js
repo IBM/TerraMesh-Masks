@@ -86,6 +86,7 @@ const fnv = s => { let h = 0x811c9dc5; for (const c of new TextEncoder().encode(
 const bucketCache = new Map();
 const bucket = path => { if (!bucketCache.has(path)) bucketCache.set(path, J(path).catch(() => ({}))); return bucketCache.get(path); };
 const trainByLabel = async l => trainMeta ? ((await bucket(`data/train/label/${fnv(l) % trainMeta.label_buckets}.json`))[l] || []) : [];
+const LOCAL_LABELS = new Set(LOCAL.map(r => r.l));
 // Local preview set (data/train/local, served with the site): samples in the 1° cell first, then the nearest ones
 const nearest = (lon, lat, n) => LOCAL.map(r => [r, (r.lon - lon) ** 2 * Math.cos(lat * Math.PI / 180) ** 2 + (r.lat - lat) ** 2])
   .sort((a, b) => a[1] - b[1]).slice(0, n).map(a => a[0]);
@@ -107,8 +108,10 @@ function trainCard(r) {
   }
   const el = document.createElement("div");
   el.className = "card";
-  el.innerHTML = `<div class="img"><div class="loading"></div><span class="tag">train</span></div><b>${esc(cap(r.l))}</b><span>${esc(where({ country: r.c, lat: r.lat, lon: r.lon }))}</span>`;
+  el.innerHTML = `<div class="img"><div class="loading"></div><span class="tag">train</span><span class="hfnote">Loading from Hugging Face</span></div><b>${esc(cap(r.l))}</b><span>${esc(where({ country: r.c, lat: r.lat, lon: r.lon }))}</span>`;
   el.title = `${cap(r.l)} · ${r.k}`;
+  const t0 = Date.now();  // the note stays at least 2 s, so people see where the image comes from
+  const done = () => setTimeout(() => el.querySelector(".hfnote")?.remove(), Math.max(0, 2000 - (Date.now() - t0)));
   enqueue(async () => {
     if (!el.isConnected) return;
     try {
@@ -119,8 +122,8 @@ function trainCard(r) {
         const p = 4 * i; img.data[p] = (img.data[p] + R) / 2; img.data[p + 1] = (img.data[p + 1] + G) / 2; img.data[p + 2] = (img.data[p + 2] + B) / 2;
       }
       cv.getContext("2d").putImageData(img, 0, 0);
-      el.querySelector(".loading").replaceWith(cv);
-    } catch { el.querySelector(".loading").outerHTML = `<div class="missing">Could not load from Hugging Face</div>`; }
+      el.querySelector(".loading").replaceWith(cv); done();
+    } catch { el.querySelector(".loading").outerHTML = `<div class="missing">Could not load from Hugging Face</div>`; el.querySelector(".hfnote")?.remove(); }
   });
   return el;
 }
@@ -269,8 +272,8 @@ world.onmouseleave = () => showTip(world, "");
 world.onclick = e => { const h = worldHit(e); h.best ? select("label", h.best.label) : select("cell", h.cell); };
 function vocabHit(e) {
   const [x, y, cx, cy, r] = canvasPos(voc, e, VW, VH);
-  let best = null, bd = 100;
-  for (const p of PTS) { if (!(p.n || p.g || p.d.includes(ds))) continue; const d = (p.px - x) ** 2 + (p.py - y) ** 2 - (p.g ? 20 : 0); if (d < bd) { bd = d; best = p; } }
+  let best = null, bd = Infinity;  // nearest label that has local preview images or eval samples
+  for (const p of PTS) { if (!(LOCAL_LABELS.has(p.l) || p.g)) continue; const d = (p.px - x) ** 2 + (p.py - y) ** 2; if (d < bd) { bd = d; best = p; } }
   return { best, cx, cy, r };
 }
 voc.onmousemove = e => { const { best: p, cx, cy, r } = vocabHit(e);
@@ -297,14 +300,9 @@ document.querySelectorAll("[data-src]").forEach(b => b.onclick = () => {
 // Gallery arrows scroll by one card
 const gstep = dir => { const g = $("gallery"), w = (g.firstElementChild?.offsetWidth ?? 150) + 12; g.scrollBy({ left: dir * w, behavior: "smooth" }); };
 $("gprev").onclick = () => gstep(-1); $("gnext").onclick = () => gstep(1);
-// Tour: the gallery advances one card every 1.5 s, and a new eval label follows once it reaches the end
-// (external-dataset rotation disabled: ds = (ds + 1) % vocab.datasets.length)
+// Tour: a new eval label every 2.5 s, no sliding (external-dataset rotation disabled: ds = (ds + 1) % vocab.datasets.length)
 const tourLabels = [...new Set(EVAL.map(s => s.label))];
-let ticks = 0;
-const tour = autoplay($("tour"), $("explore"), 1500, () => {
-  const g = $("gallery"), end = g.scrollLeft + g.clientWidth >= g.scrollWidth - 4;
-  if ((end && ticks >= 3) || ticks >= 10) { ticks = 0; select("tour", pick(tourLabels), true); } else { ticks++; gstep(1); }
-}, ["Pause tour", "Resume tour"]);
+const tour = autoplay($("tour"), $("explore"), 2500, () => select("tour", pick(tourLabels), true), ["Pause", "Play"]);
 select("tour", pick(tourLabels), true);
 
 // ---------- Benchmark bars: overall by default, a group chip switches all bars
