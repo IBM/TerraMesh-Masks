@@ -70,18 +70,21 @@
       </div>
       <button type="button" class="play" id="tour" aria-pressed="true">Pause tour</button>
     </div>
+    <div class="views">
     <figure class="view">
       <div class="canvasbox"><canvas id="world" aria-label="World map of training and evaluation samples"></canvas><div class="tip" hidden></div></div>
       <figcaption><span><i class="sw dens"></i>Training samples per 1° cell</span><span><i class="sw dot ring"></i>Eval samples, coloured by group</span></figcaption>
     </figure>
-    <div class="groups" id="glegend" aria-label="Label groups"></div>
     <figure class="view">
       <div class="canvasbox"><canvas id="vocab" aria-label="Map of label embeddings"></canvas><div class="tip" hidden></div></div>
       <figcaption><span><i class="sw dens"></i>Training labels</span><span><i class="sw dot ring"></i>Eval labels, coloured by group</span><!-- <span><i class="sw sq"></i>Classes of the selected dataset</span> --></figcaption>
     </figure>
+    </div>
+    <div class="groups" id="glegend" aria-label="Label groups"></div>
     <!-- External datasets, hidden for now: <div class="chips" id="datasets" role="group" aria-label="Compare with dataset"></div> -->
     <p class="hint center">Labels with at least 10 training masks and all eval labels, each embedded as “a satellite image of {label}.” with the OpenCLIP ViT-B/32 text encoder that TerraMind-OVS uses and projected to 2D with t-SNE. Nearby points are semantically similar; distances between clusters are not meaningful.</p>
-    <div class="selection"><h3 id="sel-title">Tour</h3><span id="sel-info" class="muted"></span></div>
+    <div class="selection"><h3 id="sel-title">Tour</h3><span id="sel-info" class="muted"></span>
+      <div class="nav"><button id="gprev" type="button" aria-label="Scroll samples left">←</button><button id="gnext" type="button" aria-label="Scroll samples right">→</button></div></div>
     <div class="gallery" id="gallery" aria-live="polite"></div>
   </div>
 </section>
@@ -92,15 +95,16 @@
       <h2>Benchmark</h2>
       <p class="prose">TerraMesh-Masks-Eval holds 523 human-verified samples covering 207 labels in 14 groups. General-purpose models transfer poorly to 10&nbsp;m imagery. SAM-3 and DINOv3.txt reach 11% and 16% IoU on the queried class, while TerraMind-OVS-L, trained on TerraMesh-Masks, reaches 35%. DINOv3.txt, SegEarth-OV and DINO Soars tend to over-segment, with high recall but low precision. TerraMind-OVS leads in most groups and is strongest on water and land cover. Small built structures such as transport, utilities and recreation stay hard for every model, and GeoPixel handles them best.</p>
     </div>
-    <div class="toolbar">
+    <div class="groups" id="bgroups" role="group" aria-label="Group"></div>
+    <div class="chart">
+      <div class="charthead"><span class="muted" id="bscope"></span>
       <div class="seg" role="group" aria-label="Metric">
         <button type="button" data-metric="iou" aria-pressed="true">IoU (positive)</button>
         <button type="button" data-metric="miou" aria-pressed="false">mIoU</button>
         <button type="button" data-metric="f1" aria-pressed="false">F1</button>
-      </div>
+      </div></div>
+      <div class="bars" id="bars"></div>
     </div>
-    <div class="groups" id="bgroups" role="group" aria-label="Group"></div>
-    <div class="bars" id="bars"></div>
     <p class="hint center">Mean over samples with 95% Student-t confidence interval, all models at 256 × 256 pixels. IoU (positive) is the IoU of the queried class; mIoU averages it with the background IoU. SAM-3 uses a 0.1 score threshold. TM-OVS models use all TerraMesh modalities, TM-OVS-L (S2) only Sentinel-2. Selecting a group also filters the samples below.</p>
 
     <div class="explorer" id="explorer">

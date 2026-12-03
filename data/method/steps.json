@@ -2,117 +2,140 @@
  {
   "id": "sources",
   "title": "Pair images with map polygons",
+  "short": "OpenStreetMap and Overture candidates",
   "text": "Every TerraMesh tile is intersected with Overture and OpenStreetMap polygons, which become candidate masks with their map tags. Each released sample keeps up to three masks.",
   "examples": [
    {
     "img": "data/method/sources_rgb.jpg",
-    "caption": "S2 RGB tile, Turkey"
+    "badge": "image",
+    "caption": "Sentinel-2 tile, Turkey"
    },
    {
     "img": "data/method/sources_mask0.jpg",
-    "caption": "forest (OSM: landuse=forest)"
+    "badge": "OSM",
+    "caption": "landuse=forest"
    },
    {
     "img": "data/method/sources_mask1.jpg",
-    "caption": "power line (Overture: infrastructure=power, class=power_line)"
+    "badge": "Overture",
+    "caption": "class=power_line"
    },
    {
     "img": "data/method/sources_mask2.jpg",
-    "caption": "barren land (Overture: land_cover=barren)"
+    "badge": "Overture",
+    "caption": "land_cover=barren"
    }
   ]
  },
  {
   "id": "heuristics",
   "title": "Heuristic sampling",
+  "short": "Score, discard and sample candidates",
   "text": "A sampling score combines a global and local quality prior for each map tag, the polygon size, an NDVI check and a penalty for overrepresented tags. Implausible candidates are discarded and up to three masks per tile are sampled for the LLM.",
   "examples": [
    {
     "img": "data/method/heuristics_tiny.jpg",
-    "caption": "class=bridge, 0.023% of tile, score -inf",
-    "badge": "discarded"
+    "badge": "discarded",
+    "caption": "bridge, 0.023% of tile"
    },
    {
     "img": "data/method/heuristics_crop.jpg",
-    "caption": "land_cover=crop, 41% of tile, score -inf",
-    "badge": "discarded"
+    "badge": "discarded",
+    "caption": "crop, 41% of tile"
    },
    {
     "img": "data/method/heuristics_full.jpg",
-    "caption": "land_cover=forest, 100% of tile, score 0.00",
-    "badge": "downweighted"
+    "badge": "downweighted",
+    "caption": "forest, 100% of tile"
    },
    {
     "img": "data/method/heuristics_river.jpg",
-    "caption": "class=river, 0.92% of tile, score 0.19",
-    "badge": "sampled"
+    "badge": "sampled",
+    "caption": "river, 0.92% of tile"
    }
   ]
  },
  {
   "id": "llm",
   "title": "LLM validation and labeling",
+  "short": "Mistral-Large-3 checks and names masks",
   "text": "Mistral-Large-3 sees the RGB tile with the polygon in purple plus its map tags, scores the mask quality from 0 to 1 and writes a class label and synonyms. Masks scoring at least 0.5 are kept.",
   "examples": [
    {
     "img": "data/method/llm_water_body.jpg",
-    "caption": "water body (lake, inland water), score 0.90",
-    "badge": "kept"
+    "badge": "kept",
+    "caption": "water body, score 0.9"
    },
    {
     "img": "data/method/llm_glacier.jpg",
-    "caption": "glacier (ice field, permanent ice cover), score 0.80",
-    "badge": "kept"
+    "badge": "kept",
+    "caption": "glacier, score 0.8"
    },
    {
     "img": "data/method/llm_rejected_grass.jpg",
-    "caption": "land_cover=grass, score 0.0: \"The image lacks clear visual features to confirm the dense_subtypes label ('land_cover', 'grass')\"",
-    "badge": "rejected"
+    "badge": "rejected",
+    "caption": "grass, no visible ground features"
    },
    {
     "img": "data/method/llm_rejected_urban.jpg",
-    "caption": "land_cover=urban, score 0.0: \"The image shows a small, linear feature (likely a road or path) highlighted in purple, which contradicts the...\"",
-    "badge": "rejected"
+    "badge": "rejected",
+    "caption": "urban, polygon is a road"
    }
   ]
  },
  {
   "id": "ndvi",
   "title": "NDVI agreement",
+  "short": "Spectral check inside vs. outside",
   "text": "An NDVI agreement score compares vegetation index statistics inside and outside each mask, with special rules for tiny and near-full masks. A low agreement means the masked area is spectrally distinct from its surroundings.",
   "examples": [
    {
     "img": "data/method/ndvi_case1.jpg",
-    "caption": "bridge: tiny mask (<0.1%), score set to 1, agreement 1.00"
+    "badge": "case 1",
+    "caption": "bridge, tiny mask, agreement 1.00"
    },
    {
     "img": "data/method/ndvi_case2.jpg",
-    "caption": "forest: near-full mask (>85%), entropy of NDVI inside, agreement 0.92"
+    "badge": "case 2",
+    "caption": "forest, near-full mask, agreement 0.92"
    },
    {
     "img": "data/method/ndvi_case3_high.jpg",
-    "caption": "forest: inside and outside similar, agreement 0.91"
+    "badge": "case 3",
+    "caption": "forest, similar to surroundings, agreement 0.91"
    },
    {
     "img": "data/method/ndvi_case3_low.jpg",
-    "caption": "ocean: inside and outside very different, agreement 0.09"
+    "badge": "case 3",
+    "caption": "ocean, distinct from surroundings, agreement 0.09"
    }
   ]
  },
  {
   "id": "review",
   "title": "Expert review",
+  "short": "523 verified evaluation masks",
   "text": "Four experts rated 2,300 validation masks as valid, unsure or invalid. Masks with at least two valid and no invalid votes form the 523-mask evaluation set.",
   "examples": [
    {
-    "img": "data/method/review_valid.jpg",
-    "caption": "pond, Brazil (2 valid, 0 unsure, 0 invalid)",
-    "badge": "valid"
+    "img": "data/method/review_000376_mask_2.jpg",
+    "badge": "kept",
+    "caption": "pond, 2 valid"
    },
    {
-    "img": "data/method/review_invalid.jpg",
-    "caption": "grassland, North Korea (0 valid, 0 unsure, 1 invalid)",
-    "badge": "invalid"
+    "img": "data/method/review_000393_mask_0.jpg",
+    "badge": "dropped",
+    "caption": "quarry, 1 valid"
+   },
+   {
+    "img": "data/method/review_000247_mask_1.jpg",
+    "badge": "dropped",
+    "caption": "wetland, 2 unsure, 1 invalid"
+   },
+   {
+    "img": "data/method/review_000203_mask_0.jpg",
+    "badge": "dropped",
+    "caption": "grassland, 1 invalid"
    }
   ]
  }

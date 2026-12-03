@@ -135,7 +135,7 @@ async function select(kind, value, fromTour = false) {
   highlight = { ev, tr };
   document.querySelectorAll("#glegend button").forEach(b => b.setAttribute("aria-pressed", kind === "group" && b.dataset.g === value));
   drawWorld(); drawVocab();
-  const g = $("gallery");
+  const g = $("gallery"); g.scrollLeft = 0;
   g.replaceChildren(...[...(src !== "train" ? ev.slice(0, kind === "group" ? 24 : 12).map(s => evalCard(s, "eval")) : []),
                         ...(src !== "eval" ? tr.slice(0, 12).map(trainCard) : [])]);
   if (!g.children.length) g.innerHTML = `<p class="empty">${!trainMeta && src !== "eval" ? "Training samples appear here once the training index is published." : "No samples for this selection. Try Train + eval."}</p>`;
@@ -179,7 +179,8 @@ let VW = 0, VH = 0, ds = -1;  // -1 hides the external datasets; set 0 and uncom
 const PTS = vocab.points.map(p => ({ ...p, r: p.n ? .8 + Math.log10(p.n) * .75 : 0 }));
 function sizeVocab() {
   const w = Math.round(voc.parentElement.clientWidth); if (!w || w === VW) return;
-  VW = w; VH = Math.round(Math.max(460, w * .58));
+  // side by side with the world map: same height as the map; stacked: taller for the labels
+  VW = w; VH = Math.round(matchMedia("(min-width: 901px)").matches ? world.clientHeight : Math.max(460, w * .58));
   voc.width = VW * dpr; voc.height = VH * dpr; voc.style.height = VH + "px"; vctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   for (const p of PTS) { p.px = VP + p.x * (VW - 2 * VP); p.py = VP + (1 - p.y) * (VH - 2 * VP); }
   drawVocab();
@@ -217,7 +218,7 @@ function drawVocab() {
   if (selP && !selP.g) { c.beginPath(); c.arc(selP.px, selP.py, 7, 0, 7); c.strokeStyle = css("--accent"); c.lineWidth = 2; c.stroke(); }
   // document.querySelectorAll("#datasets button").forEach((b, i) => b.setAttribute("aria-pressed", i === ds));
 }
-new ResizeObserver(sizeVocab).observe(voc.parentElement);
+new ResizeObserver(() => { VW = 0; sizeVocab(); }).observe(world);
 // $("datasets").innerHTML = vocab.datasets.map(d => `<button type="button" aria-pressed="false">${esc(d)}</button>`).join("");
 // $("datasets").onclick = e => { const b = e.target.closest("button"); if (!b) return; ds = [...b.parentElement.children].indexOf(b); drawVocab(); };
 
@@ -265,9 +266,17 @@ document.querySelectorAll("[data-src]").forEach(b => b.onclick = () => {
   select(state.kind === "tour" ? "label" : state.kind, state.value);
 });
 
-// Tour: a new eval label every 7 s (external-dataset rotation disabled: ds = (ds + 1) % vocab.datasets.length)
+// Gallery arrows scroll by one card
+const gstep = dir => { const g = $("gallery"), w = (g.firstElementChild?.offsetWidth ?? 150) + 12; g.scrollBy({ left: dir * w, behavior: "smooth" }); };
+$("gprev").onclick = () => gstep(-1); $("gnext").onclick = () => gstep(1);
+// Tour: the gallery advances one card every 1.5 s, and a new eval label follows once it reaches the end
+// (external-dataset rotation disabled: ds = (ds + 1) % vocab.datasets.length)
 const tourLabels = [...new Set(EVAL.map(s => s.label))];
-const tour = autoplay($("tour"), $("explore"), 7000, () => select("tour", pick(tourLabels), true), ["Pause tour", "Resume tour"]);
+let ticks = 0;
+const tour = autoplay($("tour"), $("explore"), 1500, () => {
+  const g = $("gallery"), end = g.scrollLeft + g.clientWidth >= g.scrollWidth - 4;
+  if ((end && ticks >= 3) || ticks >= 10) { ticks = 0; select("tour", pick(tourLabels), true); } else { ticks++; gstep(1); }
+}, ["Pause tour", "Resume tour"]);
 select("tour", pick(tourLabels), true);
 
 // ---------- Benchmark bars: overall by default, a group chip switches all bars
@@ -288,6 +297,7 @@ function drawBars() {
     Object.assign(tracks[i].querySelector(".ci").style, { left: `${Math.max(0, v - ci) / max * 100}%`, width: `${(Math.min(v + ci, max) - Math.max(0, v - ci)) / max * 100}%` });
     vals[i].innerHTML = `<b>${v.toFixed(1)}</b> ± ${ci.toFixed(1)}`; });
   document.querySelectorAll("#bgroups button").forEach(b => b.setAttribute("aria-pressed", b.dataset.g === bgroup));
+  $("bscope").textContent = `${bgroup} · ${bgroup === "Overall" ? EVAL.length : bench.groups[bgroup]} samples`;
 }
 $("bgroups").onclick = e => { const b = e.target.closest("button"); if (!b) return;
   bgroup = b.dataset.g; drawBars(); $("grp").value = bgroup === "Overall" ? "" : bgroup; filterEval(); };
@@ -324,7 +334,7 @@ async function show(i) {
     <div class="panel"><div class="img">${img}${ovl(d.gt, "var(--gt)")}${line}</div><div class="cap"><b><i class="sw" style="background:var(--gt)"></i>Reference</b></div></div>` +
     MODELS.map(m => { const v = s.iou[m], p = d.pred[m];
       return `<div class="panel"><div class="img" style="box-shadow:inset 0 0 0 3px ${MODEL_COLORS[m]}">${img}${p ? ovl(p, MODEL_COLORS[m]) + ref : '<div class="missing">Prediction not published yet</div>'}</div>
-      <div class="cap"><b><i class="sw" style="background:${MODEL_COLORS[m]}"></i>${esc(m)}</b><span class="iou">${v == null ? "–" : v.toFixed(1)}</span></div><div class="bar"><i style="width:${v ?? 0}%;background:${MODEL_COLORS[m]}"></i></div></div>`; }).join("");
+      <div class="cap"><b><i class="sw" style="background:${MODEL_COLORS[m]}"></i>${esc(m)}</b><span class="iou">${v == null ? "–" : v.toFixed(1)}</span></div><div class="ioubar"><i style="width:${v ?? 0}%;background:${MODEL_COLORS[m]}"></i></div></div>`; }).join("");
 }
 function openEval(id) {
   $("grp").value = ""; $("eq").value = ""; filterEval();
@@ -345,12 +355,12 @@ J("data/method/steps.json").then(steps => {
   let curStep = 0, hovering = false, stopped = false;
   const sl = $("steplist");
   sl.innerHTML = steps.map((s, i) => `<li><button type="button" data-i="${i}"><b>${esc(s.title)}</b><span>${esc(s.short ?? "")}</span></button></li>`).join("");
-  const badge = b => /invalid|reject|drop|low/i.test(b) ? "bad" : /kept|keep|valid|accept|high/i.test(b) ? "good" : "mid";
+  const badge = b => /discard|reject|drop/i.test(b) ? "bad" : /kept|sampled/i.test(b) ? "good" : /downweight/i.test(b) ? "mid" : "";
   const showStep = i => {
     curStep = i; const s = steps[i];
     sl.querySelectorAll("button").forEach((b, j) => b.setAttribute("aria-current", j === i));
     $("stepbox").innerHTML = `<h3>${esc(s.title)}</h3><p class="prose">${esc(s.text)}</p><div class="ex">${s.examples.map(x => `<figure>
-      <img src="${esc(x.img)}" alt=""><figcaption>${x.badge ? `<span class="badge ${badge(x.badge)}">${esc(x.badge)}</span>` : ""}<span>${esc(x.caption)}</span></figcaption></figure>`).join("")}</div>`;
+      <img src="${esc(x.img)}" alt=""><figcaption>${x.badge ? `<span class="badge ${badge(x.badge)}">${esc(x.badge)}</span>` : ""}<span title="${esc(x.caption)}">${esc(x.caption)}</span></figcaption></figure>`).join("")}</div>`;
   };
   sl.onpointerover = e => { const b = e.target.closest("button"); if (b) { hovering = true; showStep(+b.dataset.i); } };
   sl.onpointerleave = () => hovering = false;

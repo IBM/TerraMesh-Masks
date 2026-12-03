@@ -228,6 +228,13 @@ def pct(p):
     return f"{p:.2g}" if p < 10 else f"{p:.0f}"
 
 
+def ndvi_tile(rgb, ndvi, m):  # square NDVI tile with mask outline and a small RGB inset (top left)
+    out = ndvi_rgb(ndvi, m).copy()
+    inset = np.asarray(Image.fromarray(draw(rgb, m)).resize((92, 92)))
+    out[4:100, 4:100] = 255; out[6:98, 6:98] = inset
+    return out
+
+
 def build():
     meta, gold, rev = load_tables()
     M = meta.set_index("mask_uid")
@@ -241,11 +248,12 @@ def build():
     # 1 sources: one sample, its three released masks
     k = "majortom_val_0000024"
     rgb = sample(k)[0]
-    ex = [{"img": save("sources_rgb", rgb), "caption": f"S2 RGB tile, {M[M.__key__ == k].country.iloc[0]}"}]
+    ex = [{"img": save("sources_rgb", rgb), "badge": "image", "caption": f"Sentinel-2 tile, {M[M.__key__ == k].country.iloc[0]}"}]
     for i in range(3):
         r, rgb, _, m = kept(f"{k}_mask_{i}")
-        ex.append({"img": save(f"sources_mask{i}", draw(rgb, m)), "caption": f"{r.class_label} ({r.source}: {tag(r.dense_subtypes)})"})
-    steps.append({"id": "sources", "title": "Pair images with map polygons",
+        ex.append({"img": save(f"sources_mask{i}", draw(rgb, m)), "badge": "OSM" if r.source == "OSM" else r.source,
+                   "caption": tag(r.dense_subtypes).split(", ")[-1]})
+    steps.append({"id": "sources", "title": "Pair images with map polygons", "short": "OpenStreetMap and Overture candidates",
                   "text": "Every TerraMesh tile is intersected with Overture and OpenStreetMap polygons, which become candidate masks with their map tags. "
                           "Each released sample keeps up to three masks.", "examples": ex})
 
@@ -258,11 +266,9 @@ def build():
                            ("full", "land_cover=forest", "downweighted"),
                            ("river", "water=river, class=river", "sampled")]:
         r = gold_row(gold, k, t); m, _ = rasterize(r.geometry, tf, crs)
-        h = r.heuristic_keep_score
-        ex.append({"img": save(f"heuristics_{name}", draw(rgb, m)),
-                   "caption": f"{t.split(', ')[-1]}, {pct(m.mean() * 100)}% of tile, score {'-inf' if h == -np.inf else f'{h:.2f}'}",
-                   "badge": badge})
-    steps.append({"id": "heuristics", "title": "Heuristic sampling",
+        ex.append({"img": save(f"heuristics_{name}", draw(rgb, m)), "badge": badge,
+                   "caption": f"{t.split(', ')[-1].split('=')[1]}, {pct(m.mean() * 100)}% of tile"})
+    steps.append({"id": "heuristics", "title": "Heuristic sampling", "short": "Score, discard and sample candidates",
                   "text": "A sampling score combines a global and local quality prior for each map tag, the polygon size, an NDVI check and a penalty for overrepresented tags. "
                           "Implausible candidates are discarded and up to three masks per tile are sampled for the LLM.", "examples": ex})
 
@@ -270,24 +276,25 @@ def build():
     ex = []
     for uid in ["majortom_val_0000027_mask_2", "majortom_val_0000034_mask_0"]:
         r, rgb, _, m = kept(uid)
-        syn = ", ".join(list(r.class_synonyms if not isinstance(r.class_synonyms, str) else ast.literal_eval(r.class_synonyms))[:2])
-        ex.append({"img": save(f"llm_{r.class_label.replace(' ', '_')}", draw_llm(rgb, m, r.area)),
-                   "caption": f"{r.class_label} ({syn}), score {r.sample_quality_mask:.2f}", "badge": "kept"})
-    for k, t in [("majortom_val_0000396", "land_cover=grass"), ("majortom_val_0000029", "land_cover=urban")]:
+        ex.append({"img": save(f"llm_{r.class_label.replace(' ', '_')}", draw_llm(rgb, m, r.area)), "badge": "kept",
+                   "caption": f"{r.class_label}, score {r.sample_quality_mask:.1f}"})
+    # reasons condensed by hand from quality_reason (printed below for checking)
+    for k, t, why in [("majortom_val_0000396", "land_cover=grass", "grass, no visible ground features"),
+                      ("majortom_val_0000029", "land_cover=urban", "urban, polygon is a road")]:
         r = gold_row(gold, k, t); rgb, _, tf, crs = sample(k); m, a = rasterize(r.geometry, tf, crs)
-        ex.append({"img": save(f"llm_rejected_{t.split('=')[1]}", draw_llm(rgb, m, a)),
-                   "caption": f"{t}, score {r.sample_quality_mask:.1f}: \"{short(r.quality_reason)}\"", "badge": "rejected"})
-    steps.append({"id": "llm", "title": "LLM validation and labeling",
+        check.append((t, r.quality_reason))
+        ex.append({"img": save(f"llm_rejected_{t.split('=')[1]}", draw_llm(rgb, m, a)), "badge": "rejected", "caption": why})
+    steps.append({"id": "llm", "title": "LLM validation and labeling", "short": "Mistral-Large-3 checks and names masks",
                   "text": "Mistral-Large-3 sees the RGB tile with the polygon in purple plus its map tags, scores the mask quality from 0 to 1 and writes a class label and synonyms. "
                           "Masks scoring at least 0.5 are kept.", "examples": ex})
 
-    # 4 NDVI agreement, one panel (RGB | NDVI) per case
+    # 4 NDVI agreement, one tile per case (NDVI with RGB inset)
     ex = []
-    cases = [("case1", gold_row(gold, "majortom_val_0000012", "infrastructure=bridge, class=bridge"), "majortom_val_0000012", "tiny mask (<0.1%), score set to 1"),
-             ("case2", "majortom_val_0000046_mask_0", None, "near-full mask (>85%), entropy of NDVI inside"),
-             ("case3_high", "majortom_val_0000024_mask_0", None, "inside and outside similar"),
-             ("case3_low", "majortom_val_0000044_mask_0", None, "inside and outside very different")]
-    for name, src, k, desc in cases:
+    cases = [("case1", gold_row(gold, "majortom_val_0000012", "infrastructure=bridge, class=bridge"), "majortom_val_0000012", "case 1", "tiny mask"),
+             ("case2", "majortom_val_0000046_mask_0", None, "case 2", "near-full mask"),
+             ("case3_high", "majortom_val_0000024_mask_0", None, "case 3", "similar to surroundings"),
+             ("case3_low", "majortom_val_0000044_mask_0", None, "case 3", "distinct from surroundings")]
+    for name, src, k, badge, desc in cases:
         if k:  # unreleased candidate
             rgb, ndvi, tf, crs = sample(k); m, _ = rasterize(src.geometry, tf, crs)
             label, stored, sub = tag(src.dense_subtypes).split("=")[-1], src.ndvi_agreement, str(src.dense_subtypes)
@@ -295,28 +302,31 @@ def build():
             r, rgb, ndvi, m = kept(src); label, stored, sub = r.class_label, r.ndvi_agreement, str(r.dense_subtypes)
         case, code, paper = ndvi_agreement(ndvi, m, sub)
         check.append((name, label, m.mean(), case, stored, code, paper))
-        ex.append({"img": save(f"ndvi_{name}", draw(rgb, m), ndvi_rgb(ndvi, m)),
-                   "caption": f"{label}: {desc}, agreement {code:.2f}",
-                   "badge": "kept" if code >= 0.4 else "filtered"})
-    steps.append({"id": "ndvi", "title": "NDVI agreement",
+        ex.append({"img": save(f"ndvi_{name}", ndvi_tile(rgb, ndvi, m)), "badge": badge,
+                   "caption": f"{label}, {desc}, agreement {code:.2f}"})
+    steps.append({"id": "ndvi", "title": "NDVI agreement", "short": "Spectral check inside vs. outside",
                   "text": "An NDVI agreement score compares vegetation index statistics inside and outside each mask, with special rules for tiny and near-full masks. "
-                          "Pretraining keeps only masks with an agreement of at least 0.4.", "examples": ex})
+                          "A low agreement means the masked area is spectrally distinct from its surroundings.", "examples": ex})
 
-    # 5 expert review
+    # 5 expert review: one mask that entered the eval set, three that did not
     ex = []
     R = rev.set_index("mask_uid")
-    for uid, badge in [("majortom_val_0000376_mask_2", "valid"), ("majortom_val_0000203_mask_0", "invalid")]:
+    for uid, badge in [("majortom_val_0000376_mask_2", "kept"), ("majortom_val_0000393_mask_0", "dropped"),
+                       ("majortom_val_0000247_mask_1", "dropped"), ("majortom_val_0000203_mask_0", "dropped")]:
         r, rgb, _, m = kept(uid); v = R.loc[uid]
-        ex.append({"img": save(f"review_{badge}", draw(rgb, m)),
-                   "caption": f"{v.class_label}, {v.country} ({v.yes_count} valid, {v.unsure_count} unsure, {v.no_count} invalid)", "badge": badge})
-    steps.append({"id": "review", "title": "Expert review",
+        votes = ", ".join(f"{n} {w}" for n, w in [(v.yes_count, "valid"), (v.unsure_count, "unsure"), (v.no_count, "invalid")] if n)
+        ex.append({"img": save(f"review_{uid[-13:]}", draw(rgb, m)), "badge": badge, "caption": f"{v.class_label}, {votes}"})
+    steps.append({"id": "review", "title": "Expert review", "short": "523 verified evaluation masks",
                   "text": "Four experts rated 2,300 validation masks as valid, unsure or invalid. "
                           "Masks with at least two valid and no invalid votes form the 523-mask evaluation set.", "examples": ex})
 
+    for f in os.listdir(OUT):  # drop images no longer referenced
+        if f.endswith(".jpg") and f"data/method/{f}" not in {x["img"] for s in steps for x in s["examples"]}:
+            os.remove(f"{OUT}/{f}")
     json.dump(steps, open(f"{OUT}/steps.json", "w"), indent=1, ensure_ascii=False)
-    print("NDVI check (name, label, coverage, case, stored, pipeline-code, paper-formula):")
+    print("Checks (LLM reasons; NDVI: name, label, coverage, case, stored, pipeline-code, paper-formula):")
     for c in check:
-        print("  ", c[0], c[1], f"cov={c[2]:.4f} case={c[3]} stored={c[4]:.3f} code={c[5]:.3f} paper={c[6]:.3f}")
+        print("  ", c)
     print(json.dumps(steps, indent=1, ensure_ascii=False))
     print("total size KB", sum(os.path.getsize(f"{OUT}/{f}") for f in os.listdir(OUT)) // 1024)
 
