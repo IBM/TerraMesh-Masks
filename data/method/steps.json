@@ -2,7 +2,7 @@
  {
   "id": "sources",
   "title": "Pair images with map polygons",
-  "short": "OpenStreetMap and Overture candidates",
+  "short": "~93M candidate polygons (paper)",
   "text": "Every TerraMesh tile is intersected with Overture and OpenStreetMap polygons, which become candidate masks with their map tags. Each released sample keeps up to three masks.",
   "examples": [
    {
@@ -30,23 +30,23 @@
  {
   "id": "heuristics",
   "title": "Heuristic sampling",
-  "short": "Score, discard and sample candidates",
+  "short": "20.2M candidates sent to the LLM",
   "text": "A sampling score combines a global and local quality prior for each map tag, the polygon size, an NDVI check and a penalty for overrepresented tags. Implausible candidates are discarded and up to three masks per tile are sampled for the LLM.",
   "examples": [
    {
     "img": "data/method/heuristics_tiny.jpg",
     "badge": "discarded",
-    "caption": "bridge, 0.023% of tile"
+    "caption": "bridge, too small for 10 m pixels"
    },
    {
     "img": "data/method/heuristics_crop.jpg",
     "badge": "discarded",
-    "caption": "crop, 41% of tile"
+    "caption": "crop, low sampling score"
    },
    {
     "img": "data/method/heuristics_full.jpg",
     "badge": "downweighted",
-    "caption": "forest, 100% of tile"
+    "caption": "forest, covers the whole tile"
    },
    {
     "img": "data/method/heuristics_river.jpg",
@@ -58,7 +58,7 @@
  {
   "id": "llm",
   "title": "LLM validation and labeling",
-  "short": "Mistral-Large-3 checks and names masks",
+  "short": "16.1M masks accepted",
   "text": "Mistral-Large-3 sees the RGB tile with the polygon in purple plus its map tags, scores the mask quality from 0 to 1 and writes a class label and synonyms. Masks scoring at least 0.5 are kept.",
   "examples": [
    {
@@ -86,8 +86,8 @@
  {
   "id": "ndvi",
   "title": "NDVI agreement",
-  "short": "Spectral check inside vs. outside",
-  "text": "An NDVI agreement score compares vegetation index statistics inside and outside each mask, with special rules for tiny and near-full masks. A low agreement means the masked area is spectrally distinct from its surroundings.",
+  "short": "A spectral score for every mask",
+  "text": "An NDVI agreement score compares vegetation index statistics inside and outside each mask, with special rules for tiny and near-full masks. The agreement is high when the mask looks like its surroundings and low when it stands out, like the ocean.",
   "examples": [
    {
     "img": "data/method/ndvi_case1.jpg",
@@ -107,15 +107,15 @@
    {
     "img": "data/method/ndvi_case3_low.jpg",
     "badge": "case 3",
-    "caption": "ocean, distinct from surroundings, agreement 0.09"
+    "caption": "ocean, stands out from surroundings, agreement 0.09"
    }
   ]
  },
  {
   "id": "review",
   "title": "Expert review",
-  "short": "523 verified evaluation masks",
-  "text": "Four experts rated 2,300 validation masks as valid, unsure or invalid. Masks with at least two valid and no invalid votes form the 523-mask evaluation set.",
+  "short": "2,675 masks reviewed, 523 kept",
+  "text": "Four experts gave 4,211 ratings to 2,675 validation masks. A mask enters the evaluation set only with at least two valid and no invalid votes, so a single doubt, for example an object not visible at 10 m, drops it. Deduplication and a cap of 10 masks per label leave 523.",
   "examples": [
    {
     "img": "data/method/review_000376_mask_2.jpg",
@@ -123,9 +123,9 @@
     "caption": "pond, 2 valid"
    },
    {
-    "img": "data/method/review_000393_mask_0.jpg",
+    "img": "data/method/review_000136_mask_0.jpg",
     "badge": "dropped",
-    "caption": "quarry, 1 valid"
+    "caption": "power line, 1 unsure, 1 invalid"
    },
    {
     "img": "data/method/review_000247_mask_1.jpg",

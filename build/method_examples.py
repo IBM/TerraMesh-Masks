@@ -253,7 +253,7 @@ def build():
         r, rgb, _, m = kept(f"{k}_mask_{i}")
         ex.append({"img": save(f"sources_mask{i}", draw(rgb, m)), "badge": "OSM" if r.source == "OSM" else r.source,
                    "caption": tag(r.dense_subtypes).split(", ")[-1]})
-    steps.append({"id": "sources", "title": "Pair images with map polygons", "short": "OpenStreetMap and Overture candidates",
+    steps.append({"id": "sources", "title": "Pair images with map polygons", "short": "~93M candidate polygons (paper)",
                   "text": "Every TerraMesh tile is intersected with Overture and OpenStreetMap polygons, which become candidate masks with their map tags. "
                           "Each released sample keeps up to three masks.", "examples": ex})
 
@@ -261,14 +261,14 @@ def build():
     k = "majortom_val_0000012"
     rgb, ndvi, tf, crs = sample(k)
     ex = []
-    for name, t, badge in [("tiny", "infrastructure=bridge, class=bridge", "discarded"),
-                           ("crop", "land_cover=crop", "discarded"),
-                           ("full", "land_cover=forest", "downweighted"),
-                           ("river", "water=river, class=river", "sampled")]:
+    for name, t, badge, why in [("tiny", "infrastructure=bridge, class=bridge", "discarded", "too small for 10 m pixels"),
+                                ("crop", "land_cover=crop", "discarded", "low sampling score"),
+                                ("full", "land_cover=forest", "downweighted", "covers the whole tile"),
+                                ("river", "water=river, class=river", "sampled", "")]:
         r = gold_row(gold, k, t); m, _ = rasterize(r.geometry, tf, crs)
         ex.append({"img": save(f"heuristics_{name}", draw(rgb, m)), "badge": badge,
-                   "caption": f"{t.split(', ')[-1].split('=')[1]}, {pct(m.mean() * 100)}% of tile"})
-    steps.append({"id": "heuristics", "title": "Heuristic sampling", "short": "Score, discard and sample candidates",
+                   "caption": f"{t.split(', ')[-1].split('=')[1]}, {why or f'{pct(m.mean() * 100)}% of tile'}"})
+    steps.append({"id": "heuristics", "title": "Heuristic sampling", "short": "20.2M candidates sent to the LLM",
                   "text": "A sampling score combines a global and local quality prior for each map tag, the polygon size, an NDVI check and a penalty for overrepresented tags. "
                           "Implausible candidates are discarded and up to three masks per tile are sampled for the LLM.", "examples": ex})
 
@@ -284,7 +284,7 @@ def build():
         r = gold_row(gold, k, t); rgb, _, tf, crs = sample(k); m, a = rasterize(r.geometry, tf, crs)
         check.append((t, r.quality_reason))
         ex.append({"img": save(f"llm_rejected_{t.split('=')[1]}", draw_llm(rgb, m, a)), "badge": "rejected", "caption": why})
-    steps.append({"id": "llm", "title": "LLM validation and labeling", "short": "Mistral-Large-3 checks and names masks",
+    steps.append({"id": "llm", "title": "LLM validation and labeling", "short": "16.1M masks accepted",
                   "text": "Mistral-Large-3 sees the RGB tile with the polygon in purple plus its map tags, scores the mask quality from 0 to 1 and writes a class label and synonyms. "
                           "Masks scoring at least 0.5 are kept.", "examples": ex})
 
@@ -293,7 +293,7 @@ def build():
     cases = [("case1", gold_row(gold, "majortom_val_0000012", "infrastructure=bridge, class=bridge"), "majortom_val_0000012", "case 1", "tiny mask"),
              ("case2", "majortom_val_0000046_mask_0", None, "case 2", "near-full mask"),
              ("case3_high", "majortom_val_0000024_mask_0", None, "case 3", "similar to surroundings"),
-             ("case3_low", "majortom_val_0000044_mask_0", None, "case 3", "distinct from surroundings")]
+             ("case3_low", "majortom_val_0000044_mask_0", None, "case 3", "stands out from surroundings")]
     for name, src, k, badge, desc in cases:
         if k:  # unreleased candidate
             rgb, ndvi, tf, crs = sample(k); m, _ = rasterize(src.geometry, tf, crs)
@@ -304,21 +304,21 @@ def build():
         check.append((name, label, m.mean(), case, stored, code, paper))
         ex.append({"img": save(f"ndvi_{name}", ndvi_tile(rgb, ndvi, m)), "badge": badge,
                    "caption": f"{label}, {desc}, agreement {code:.2f}"})
-    steps.append({"id": "ndvi", "title": "NDVI agreement", "short": "Spectral check inside vs. outside",
+    steps.append({"id": "ndvi", "title": "NDVI agreement", "short": "A spectral score for every mask",
                   "text": "An NDVI agreement score compares vegetation index statistics inside and outside each mask, with special rules for tiny and near-full masks. "
-                          "A low agreement means the masked area is spectrally distinct from its surroundings.", "examples": ex})
+                          "The agreement is high when the mask looks like its surroundings and low when it stands out, like the ocean.", "examples": ex})
 
     # 5 expert review: one mask that entered the eval set, three that did not
     ex = []
     R = rev.set_index("mask_uid")
-    for uid, badge in [("majortom_val_0000376_mask_2", "kept"), ("majortom_val_0000393_mask_0", "dropped"),
+    for uid, badge in [("majortom_val_0000376_mask_2", "kept"), ("majortom_val_0000136_mask_0", "dropped"),
                        ("majortom_val_0000247_mask_1", "dropped"), ("majortom_val_0000203_mask_0", "dropped")]:
         r, rgb, _, m = kept(uid); v = R.loc[uid]
         votes = ", ".join(f"{n} {w}" for n, w in [(v.yes_count, "valid"), (v.unsure_count, "unsure"), (v.no_count, "invalid")] if n)
         ex.append({"img": save(f"review_{uid[-13:]}", draw(rgb, m)), "badge": badge, "caption": f"{v.class_label}, {votes}"})
-    steps.append({"id": "review", "title": "Expert review", "short": "523 verified evaluation masks",
-                  "text": "Four experts rated 2,300 validation masks as valid, unsure or invalid. "
-                          "Masks with at least two valid and no invalid votes form the 523-mask evaluation set.", "examples": ex})
+    steps.append({"id": "review", "title": "Expert review", "short": "2,675 masks reviewed, 523 kept",
+                  "text": "Four experts gave 4,211 ratings to 2,675 validation masks. A mask enters the evaluation set only with at least two valid and no invalid votes, "
+                          "so a single doubt, for example an object not visible at 10 m, drops it. Deduplication and a cap of 10 masks per label leave 523.", "examples": ex})
 
     for f in os.listdir(OUT):  # drop images no longer referenced
         if f.endswith(".jpg") and f"data/method/{f}" not in {x["img"] for s in steps for x in s["examples"]}:

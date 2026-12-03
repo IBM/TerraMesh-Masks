@@ -6,8 +6,13 @@ import Blosc from 'https://cdn.jsdelivr.net/npm/numcodecs@0.3.2/blosc/+esm';
 const W = 264, N = W * W;
 const blosc = new Blosc();
 
+// HF answers each request with a redirect to a signed CDN URL (valid ~1 h). Reusing it per shard saves a round trip;
+// on any failure (e.g. expiry) we go through the HF URL again.
+const cdn = new Map();
 async function fetchRange(url, offset, size) {
-  const res = await fetch(url, { headers: { Range: `bytes=${offset}-${offset + size - 1}` } });
+  const opt = { headers: { Range: `bytes=${offset}-${offset + size - 1}` } };
+  let res = cdn.has(url) ? await fetch(cdn.get(url), opt).catch(() => null) : null;
+  if (res?.status !== 206) { res = await fetch(url, opt); if (res.url !== url) cdn.set(url, res.url); }
   if (res.status !== 206) throw new Error(`Range request failed: HTTP ${res.status} for ${url}`);
   return new Uint8Array(await res.arrayBuffer());
 }

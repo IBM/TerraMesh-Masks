@@ -24,7 +24,8 @@ const MODEL_COLORS = {
   "SegEarth-OV": "#005d5d", "DINO Soars": "#1192e8",
 };
 const TM = ["TM-OVS-L (S2)", "TM-OVS-L", "TM-OVS-B", "TM-OVS-S"];
-const ovl = (b64, color, cls = "fill") => `<div class="ov ${cls}" style="background:${color};-webkit-mask-image:url(data:image/png;base64,${b64});mask-image:url(data:image/png;base64,${b64})"></div>`;
+const ovlSrc = (src, color, cls = "fill") => `<div class="ov ${cls}" style="background:${color};-webkit-mask-image:url(${src});mask-image:url(${src})"></div>`;
+const ovl = (b64, color, cls) => ovlSrc(`data:image/png;base64,${b64}`, color, cls);
 
 // Auto-advance that stops once the user picks something in its scope; the button resumes it.
 function autoplay(btn, scope, ms, step, [onTxt, offTxt]) {
@@ -82,8 +83,8 @@ const trainByCell = async (cx, cy) => trainMeta ? ((await bucket(`data/train/cel
 
 let state = { kind: "tour", value: null }, src = "both", highlight = { ev: [], tr: [] };
 
-let active = 0; const queue = [];  // at most 4 parallel Hugging Face range requests
-const run = () => { while (active < 4 && queue.length) { const job = queue.shift(); active++; job().finally(() => { active--; run(); }); } };
+let active = 0; const queue = [];  // at most 8 parallel Hugging Face range requests
+const run = () => { while (active < 8 && queue.length) { const job = queue.shift(); active++; job().finally(() => { active--; run(); }); } };
 const enqueue = job => { queue.push(job); run(); };
 const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 
@@ -142,7 +143,7 @@ async function select(kind, value, fromTour = false) {
 }
 
 // Group legend (click to show a group's eval samples)
-$("glegend").innerHTML = GROUPS.map(g => `<button type="button" data-g="${esc(g)}" aria-pressed="false"><i class="sw dot" style="background:${GROUP_COLORS[g]}"></i>${esc(g)}</button>`).join("");
+$("glegend").innerHTML = `<span class="lab">Evaluation groups</span>` + GROUPS.map(g => `<button type="button" data-g="${esc(g)}" aria-pressed="false"><i class="sw dot" style="background:${GROUP_COLORS[g]}"></i>${esc(g)}</button>`).join("");
 $("glegend").onclick = e => { const b = e.target.closest("button"); if (b) select("group", b.dataset.g); };
 
 // World map (equirectangular, 60°S–84°N)
@@ -162,14 +163,24 @@ function drawWorld() {
   c.fillStyle = css("--train");
   for (const [x, y, n] of grid) { c.globalAlpha = .15 + .65 * Math.log10(n) / maxLog; c.fillRect(px(x), py(y + 1), cw + .3, ch + .3); }
   c.globalAlpha = 1;
-  const sel = new Set(highlight.ev.map(s => s.id)), dim = state.kind === "group", ring = css("--surface");
+  const sel = new Set(highlight.ev.map(s => s.id)), dim = state.kind === "group", ring = css("--surface"), fg = css("--fg");
+  const focus = !dim && (sel.size || highlight.tr.length);  // a label or cell: other eval points fade
   for (const s of EVAL) {
-    if (dim && !sel.has(s.id)) continue;
-    c.beginPath(); c.arc(px(s.lon), py(s.lat), sel.has(s.id) && !dim ? 6.5 : 3.8, 0, 7);
+    if (dim || (focus && sel.has(s.id))) continue;
+    c.globalAlpha = focus ? .3 : 1;
+    c.beginPath(); c.arc(px(s.lon), py(s.lat), focus ? 3 : 3.8, 0, 7);
     c.fillStyle = GROUP_COLORS[s.group]; c.fill(); c.lineWidth = 1.5; c.strokeStyle = ring; c.stroke();
   }
-  c.strokeStyle = css("--fg"); c.lineWidth = 1.5;
-  for (const r of highlight.tr) { c.beginPath(); c.arc(px(r.lon), py(r.lat), 5, 0, 7); c.stroke(); }
+  c.globalAlpha = 1;
+  const halo = (x, y) => { c.beginPath(); c.arc(x, y, 14, 0, 7); c.fillStyle = css("--accent"); c.globalAlpha = .22; c.fill(); c.globalAlpha = 1; };
+  for (const r of highlight.tr) halo(px(r.lon), py(r.lat));
+  for (const s of EVAL) if (sel.has(s.id) && !dim) halo(px(s.lon), py(s.lat));
+  c.strokeStyle = fg; c.lineWidth = 2;
+  for (const r of highlight.tr) { c.beginPath(); c.arc(px(r.lon), py(r.lat), 5.5, 0, 7); c.fillStyle = ring; c.fill(); c.stroke(); }
+  for (const s of EVAL) if (sel.has(s.id)) {
+    c.beginPath(); c.arc(px(s.lon), py(s.lat), dim ? 4.5 : 7, 0, 7);
+    c.fillStyle = GROUP_COLORS[s.group]; c.fill(); c.lineWidth = dim ? 1.5 : 2.5; c.strokeStyle = dim ? ring : fg; c.stroke();
+  }
   if (state.kind === "cell") { const [x, y] = state.value; c.strokeStyle = css("--accent"); c.lineWidth = 2; c.strokeRect(px(x) - 2, py(y + 1) - 2, cw + 4, ch + 4); }
 }
 
@@ -203,7 +214,7 @@ function drawVocab() {
   const ring = css("--surface"), fg = css("--fg"), bg = css("--bg"), font = css("--f-body");
   const ev = PTS.filter(p => p.g).sort((a, b) => b.n - a.n), dsPts = PTS.filter(p => p.d.includes(ds));
   for (const p of ev) {
-    c.globalAlpha = grp && p.g !== grp ? .25 : 1;
+    c.globalAlpha = (grp && p.g !== grp) || (sel && p.l !== sel) ? .3 : 1;
     c.beginPath(); c.arc(p.px, p.py, p.l === sel ? 7 : 4.2, 0, 7); c.fillStyle = GROUP_COLORS[p.g]; c.fill(); c.lineWidth = 1.5; c.strokeStyle = ring; c.stroke();
   }
   c.globalAlpha = 1;
@@ -214,7 +225,7 @@ function drawVocab() {
     c.fillStyle = fg; c.beginPath(); c.roundRect(b[0], b[1], b[2] - b[0], b[3] - b[1], 4); c.fill();
     c.font = `600 12px ${font}`; c.fillStyle = bg; c.fillText(cap(p.l), b[0] + 5, b[3] - 4); } });
   const selP = PTS.find(p => p.l === sel);
-  placeLabels(c, [...(selP ? [text(selP, 600)] : []), ...dsPts.map(pill), ...ev.filter(p => !grp || p.g === grp).map(p => text(p, 400))]);
+  placeLabels(c, [...(selP ? [pill(selP)] : []), ...dsPts.map(pill), ...ev.filter(p => !grp || p.g === grp).slice(0, grp ? 40 : selP ? 10 : 25).map(p => text(p, 400))]);
   if (selP && !selP.g) { c.beginPath(); c.arc(selP.px, selP.py, 7, 0, 7); c.strokeStyle = css("--accent"); c.lineWidth = 2; c.stroke(); }
   // document.querySelectorAll("#datasets button").forEach((b, i) => b.setAttribute("aria-pressed", i === ds));
 }
@@ -281,7 +292,7 @@ select("tour", pick(tourLabels), true);
 
 // ---------- Benchmark bars: overall by default, a group chip switches all bars
 const bench = await J("data/bench.json");
-let metric = "iou", bgroup = "Overall";
+let metric = "miou", bgroup = "Overall";
 const ORDER = [...bench.models].sort((a, b) => bench.results.Overall[b].miou[0] - bench.results.Overall[a].miou[0]);
 $("bgroups").innerHTML = ["Overall", ...GROUPS].map(g => `<button type="button" data-g="${esc(g)}" aria-pressed="${g === "Overall"}">${g === "Overall" ? "" : `<i class="sw dot" style="background:${GROUP_COLORS[g]}"></i>`}${esc(g)}${g === "Overall" ? "" : ` <span class="muted">${bench.groups[g]}</span>`}</button>`).join("");
 $("bars").innerHTML = ORDER.map(m => `<span class="name ${TM.includes(m) ? "tm" : ""}">${esc(m)}</span>
@@ -305,9 +316,42 @@ document.querySelectorAll("[data-metric]").forEach(b => b.onclick = () => {
   metric = b.dataset.metric; document.querySelectorAll("[data-metric]").forEach(x => x.setAttribute("aria-pressed", x === b)); drawBars();
 });
 
+// ---------- Radar plots: per-label mIoU, sorted per model (supplementary figure); hover links all plots
+J("data/radar.json").then(({ labels: L }) => {
+  const RAD = ["TM-OVS-L (S2)", "SAM-3", "RemoteSAM", "DINOv3.txt", "DINO Soars", "SegEarth-OV", "GeoPixel"];
+  const plot = (m, S) => {
+    const r0 = S / 2 - 4, col = MODEL_COLORS[m], pos = [];
+    [...L.keys()].sort((a, b) => L[b].v[m] - L[a].v[m]).forEach((i, k) => {
+      const a = 2 * Math.PI * k / L.length - Math.PI / 2, r = r0 * L[i].v[m] / 100; pos[i] = [S / 2 + r * Math.cos(a), S / 2 + r * Math.sin(a), k]; });
+    const poly = [...L.keys()].sort((a, b) => pos[a][2] - pos[b][2]).map(i => pos[i].slice(0, 2).map(v => v.toFixed(1)).join(",")).join(" ");
+    return `<div class="radar" data-m="${esc(m)}"><svg viewBox="0 0 ${S} ${S}" role="img" aria-label="${esc(m)} per-label mIoU">
+      ${[.25, .5, .75, 1].map(f => `<circle class="grid" cx="${S / 2}" cy="${S / 2}" r="${r0 * f}"/>`).join("")}
+      <polygon points="${poly}" fill="${col}" fill-opacity=".15"/>
+      ${pos.map(([x, y], i) => `<circle class="pt" data-i="${i}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${S > 300 ? 3.2 : 4}" fill="${col}"/>`).join("")}
+      </svg><b>${esc(m)}</b><span class="val">${S > 300 ? "Hover a point" : ""}</span></div>`;
+  };
+  $("radars").innerHTML = plot(RAD[0], 420) + `<div class="small">${RAD.slice(1).map(m => plot(m, 220)).join("")}</div>`;
+  $("radars").onmouseover = e => { const t = e.target.closest(".pt"); if (!t) return; const i = +t.dataset.i, l = L[i];
+    $("radars").querySelectorAll(".radar").forEach(r => { const m = r.dataset.m, pt = r.querySelector(`.pt[data-i="${i}"]`);
+      r.querySelector(".pt.hit")?.classList.remove("hit"); pt.classList.add("hit"); pt.parentNode.append(pt);
+      r.querySelector(".val").textContent = m === RAD[0] ? `${cap(l.l)} · ${l.g} · ${l.n} sample${l.n > 1 ? "s" : ""} · ${l.v[m].toFixed(1)}` : l.v[m].toFixed(1); }); };
+});
+
 // ---------- Eval explorer
 $("grp").innerHTML += GROUPS.map(g => `<option>${esc(g)}</option>`).join("");
 let list = [], cur = 0;
+// 2 px inner outline of a prediction mask (none along the tile border), cached as a data URL
+const edgeCache = new Map();
+const edge = b64 => { if (!edgeCache.has(b64)) edgeCache.set(b64, new Promise(done => { const im = new Image(); im.onload = () => {
+  const cv = document.createElement("canvas"); cv.width = cv.height = 256; const x = cv.getContext("2d"); x.drawImage(im, 0, 0);
+  const d = x.getImageData(0, 0, 256, 256), a = d.data, m = new Uint8Array(65536);
+  for (let i = 0; i < 65536; i++) m[i] = a[4 * i + 3] > 127;
+  for (let i = 0; i < 65536; i++) { let e = false; const y = i >> 8, xx = i & 255;
+    if (m[i]) for (let dy = -2; dy <= 2 && !e; dy++) for (let dx = -2; dx <= 2; dx++) {
+      const yy = y + dy, xs = xx + dx; if (yy >= 0 && yy < 256 && xs >= 0 && xs < 256 && !m[yy * 256 + xs]) { e = true; break; } }
+    a[4 * i + 3] = e ? 255 : 0; }
+  x.putImageData(d, 0, 0); done(cv.toDataURL()); }; im.src = `data:image/png;base64,${b64}`; })); return edgeCache.get(b64); };
+const lighten = h => { const c = hex(h); return (.2126 * c[0] + .7152 * c[1] + .0722 * c[2]) / 255 < .35 ? `rgb(${c.map(v => Math.round(v + (255 - v) * .55))})` : h; };
 const tmBest = s => Math.max(...TM.map(m => s.iou[m] ?? 0));
 const spread = s => { const v = Object.values(s.iou); return Math.max(...v) - Math.min(...v); };
 function filterEval() {
@@ -329,11 +373,12 @@ async function show(i) {
   $("elbl").textContent = cap(s.label);
   $("einfo").innerHTML = `<i class="sw dot" style="background:${GROUP_COLORS[s.group]}"></i>${esc(s.group)} · ${esc(where(s))} · ${esc(s.source)} · ${s.date}`;
   const d = await evalSample(s.id); if (list[cur] !== s) return;
+  const edges = Object.fromEntries(await Promise.all(MODELS.filter(m => d.pred[m]).map(async m => [m, await edge(d.pred[m])]))); if (list[cur] !== s) return;
   const img = `<img alt="" src="data:image/jpeg;base64,${d.rgb}">`, line = ovl(d.gtl, "var(--gt)", "line"), ref = ovl(d.gtl, "var(--gt)", "line ref");
   $("panels").innerHTML = `<div class="panel"><div class="img">${img}</div><div class="cap"><b>Sentinel-2 RGB</b></div></div>
     <div class="panel"><div class="img">${img}${ovl(d.gt, "var(--gt)")}${line}</div><div class="cap"><b><i class="sw" style="background:var(--gt)"></i>Reference</b></div></div>` +
     MODELS.map(m => { const v = s.iou[m], p = d.pred[m];
-      return `<div class="panel"><div class="img" style="box-shadow:inset 0 0 0 3px ${MODEL_COLORS[m]}">${img}${p ? ovl(p, MODEL_COLORS[m]) + ref : '<div class="missing">Prediction not published yet</div>'}</div>
+      return `<div class="panel"><div class="img" style="box-shadow:inset 0 0 0 3px ${MODEL_COLORS[m]}">${img}${p ? ovl(p, MODEL_COLORS[m]) + ovlSrc(edges[m], lighten(MODEL_COLORS[m]), "edge") + ref : '<div class="missing">Prediction not published yet</div>'}</div>
       <div class="cap"><b><i class="sw" style="background:${MODEL_COLORS[m]}"></i>${esc(m)}</b><span class="iou">${v == null ? "–" : v.toFixed(1)}</span></div><div class="ioubar"><i style="width:${v ?? 0}%;background:${MODEL_COLORS[m]}"></i></div></div>`; }).join("");
 }
 function openEval(id) {
