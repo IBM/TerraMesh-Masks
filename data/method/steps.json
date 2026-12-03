@@ -79,27 +79,23 @@
  {
   "id": "ndvi",
   "title": "NDVI agreement",
-  "text": "An NDVI agreement score compares vegetation index statistics inside and outside each mask, with special rules for tiny and near-full masks. Pretraining keeps only masks with an agreement of at least 0.4.",
+  "text": "An NDVI agreement score compares vegetation index statistics inside and outside each mask, with special rules for tiny and near-full masks. A low agreement means the masked area is spectrally distinct from its surroundings.",
   "examples": [
    {
     "img": "data/method/ndvi_case1.jpg",
-    "caption": "bridge: tiny mask (<0.1%), score set to 1, agreement 1.00",
-    "badge": "kept"
+    "caption": "bridge: tiny mask (<0.1%), score set to 1, agreement 1.00"
    },
    {
     "img": "data/method/ndvi_case2.jpg",
-    "caption": "forest: near-full mask (>85%), entropy of NDVI inside, agreement 0.92",
-    "badge": "kept"
+    "caption": "forest: near-full mask (>85%), entropy of NDVI inside, agreement 0.92"
    },
    {
     "img": "data/method/ndvi_case3_high.jpg",
-    "caption": "forest: inside and outside similar, agreement 0.91",
-    "badge": "kept"
+    "caption": "forest: inside and outside similar, agreement 0.91"
    },
    {
     "img": "data/method/ndvi_case3_low.jpg",
-    "caption": "ocean: inside and outside very different, agreement 0.09",
-    "badge": "filtered"
+    "caption": "ocean: inside and outside very different, agreement 0.09"
    }
   ]
  },
