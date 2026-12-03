@@ -1,4 +1,6 @@
+[![Website](https://img.shields.io/badge/Website-TerraMesh--Masks-0F62FE)](https://ibm.github.io/TerraMesh-Masks/)
 [![arXiv](https://img.shields.io/badge/arXiv-2611.08081-b31b1b?logo=arxiv)](https://arxiv.org/abs/2611.08081)
+[![NeurIPS](https://img.shields.io/badge/Conference-NeurIPS-68448B)](https://neurips.cc/virtual/2026/loc/paris/poster/139302)
 [![HuggingFace](https://img.shields.io/badge/Hugging_Face-TerraMesh_Masks-FFD21E?logo=huggingface)](https://huggingface.co/datasets/ibm-esa-geospatial/TerraMesh-Masks)
 [![HuggingFace](https://img.shields.io/badge/Hugging_Face-TerraMesh_Masks_Eval-FFD21E?logo=huggingface)](https://huggingface.co/datasets/ibm-esa-geospatial/TerraMesh-Masks-Eval)
 
@@ -9,7 +11,7 @@ You find the [training dataset](https://huggingface.co/ibm-esa-geospatial/TerraM
 
 ## Examples
 
-TerraMesh-Masks reuses samples from [TerraMesh](https://huggingface.co/ibm-esa-geospatial/TerraMesh) and adds binary masks with captions for open-vocabulary segmentation. Examples from the human-verified evaluation subset: 
+TerraMesh-Masks reuses samples from [TerraMesh](https://huggingface.co/ibm-esa-geospatial/TerraMesh) and adds binary masks with captions for open-vocabulary segmentation. Explore images and model predictions on our [website](https://ibm.github.io/TerraMesh-Masks/). Examples from the human-verified evaluation subset: 
 
 ![eval_examples.png](assets/eval_examples.png)
 
