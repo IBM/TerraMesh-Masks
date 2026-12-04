@@ -173,7 +173,7 @@
       <p class="prose">As a baseline model, we adapt TerraMind to open-vocabulary segmentation by adding a new binary mask modality. The multimodal input is encoded by TerraMind, while a frozen CLIP text encoder with a small MLP embeds the text query. Both embeddings are the context for the TerraMind decoder, which predicts the binary mask tokens on a 14&nbsp;×&nbsp;14 grid. At inference, a separately trained mask tokenizer decodes the tokens into a mask. Continued pretraining on TerraMesh-Masks run for 3% of the original TerraMind training, around 250 A100 GPU hours for TerraMind-OVS-L.</p>
     </div>
     <figure class="paperfig">
-      <img src="assets/img/architecture.png" alt="TerraMind-OVS architecture: multimodal inputs encoded by TerraMind, text query encoded by a frozen CLIP text encoder and MLP, decoder predicting binary mask tokens that are de-tokenized into a mask" width="2400" height="788">
+      <img src="assets/img/architecture.svg" alt="TerraMind-OVS architecture: multimodal inputs encoded by TerraMind, text query encoded by a frozen CLIP text encoder and MLP, decoder predicting binary mask tokens that are de-tokenized into a mask" width="1899" height="624">
       <figcaption>Model architecture of the adapted TerraMind-OVS model.</figcaption>
     </figure>
   </div>
