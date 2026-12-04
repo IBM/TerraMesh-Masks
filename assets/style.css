@@ -247,6 +247,8 @@ footer .wrap { display: grid; gap: .4rem; }
   .brand { margin-right: auto; }
   .bar { gap: .6rem; }
   .radars .small { display: none; }
+  .charthead { flex-wrap: nowrap; }
+  .charthead .seg button { padding: .35rem .6rem; }
   .explorer .toolbar { flex-wrap: nowrap; gap: .5rem; font-size: .8rem; }
   .explorer .toolbar label { gap: .3rem; min-width: 0; }
   .explorer .toolbar select, .explorer .toolbar input[type=search] { padding: .3rem .4rem; font-size: .8rem; min-width: 0; }

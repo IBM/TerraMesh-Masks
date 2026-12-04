@@ -105,13 +105,13 @@
       <div class="charthead"><span class="muted" id="bscope"></span>
       <div class="seg" role="group" aria-label="Metric">
         <button type="button" data-metric="miou" aria-pressed="true">mIoU</button>
-        <button type="button" data-metric="iou" aria-pressed="false">IoU (positive)</button>
+        <button type="button" data-metric="iou" aria-pressed="false" aria-label="IoU of the queried class">IoU<sub>pos</sub></button>
         <button type="button" data-metric="f1" aria-pressed="false">F1</button>
       </div></div>
       <div class="bars" id="bars"></div>
     </div>
     <div class="groups" id="bgroups" role="group" aria-label="Group"></div>
-    <p class="hint center">Mean over samples with 95% Student-t confidence interval, all models at 256 × 256 pixels. IoU (positive) is the IoU of the queried class; mIoU averages it with the background IoU. SAM-3 uses a 0.1 score threshold. TM-OVS models use all TerraMesh modalities, TM-OVS-L (S2) only Sentinel-2. Selecting a group also filters the samples below.</p>
+    <p class="hint center">Mean over samples with 95% Student-t confidence interval, all models at 256 × 256 pixels. IoU<sub>pos</sub> is the IoU of the queried class; mIoU averages it with the background IoU. SAM-3 uses a 0.1 score threshold. TM-OVS models use all TerraMesh modalities, TM-OVS-L (S2) only Sentinel-2. Selecting a group also filters the samples below.</p>
 
     <div class="head">
       <h3 class="center">Per-label results</h3>
