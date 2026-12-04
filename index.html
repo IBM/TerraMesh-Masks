@@ -22,6 +22,7 @@
     </div>
     <div class="ext"><a href="https://arxiv.org/abs/2611.08081"><svg class="ic" aria-hidden="true"><use href="#i-arxiv"/></svg>Paper</a><a href="https://github.com/IBM/TerraMesh-Masks"><svg class="ic" aria-hidden="true"><use href="#i-github"/></svg>Code</a><a href="https://huggingface.co/datasets/ibm-esa-geospatial/TerraMesh-Masks"><svg class="ic" aria-hidden="true"><use href="#i-huggingface"/></svg>Data</a></div>
     <button type="button" id="theme" class="themebtn" aria-label="Switch between light and dark mode" title="Light / dark mode">◐</button>
+    <details class="burger"><summary aria-label="Menu">☰</summary><nav class="drop"><a href="#explore">Explore</a><a href="#benchmark">Benchmark</a><a href="#method">Dataset</a><a href="#model">Model</a><a href="https://arxiv.org/abs/2611.08081"><svg class="ic" aria-hidden="true"><use href="#i-arxiv"/></svg>Paper</a><a href="https://github.com/IBM/TerraMesh-Masks"><svg class="ic" aria-hidden="true"><use href="#i-github"/></svg>Code</a><a href="https://huggingface.co/datasets/ibm-esa-geospatial/TerraMesh-Masks"><svg class="ic" aria-hidden="true"><use href="#i-huggingface"/></svg>Data</a></nav></details>
   </div>
 </nav>
 
@@ -29,7 +30,7 @@
   <div class="wrap center">
     <p class="eyebrow">NeurIPS 2026</p>
     <h1>TerraMesh-Masks</h1>
-    <p class="lede">Open-vocabulary segmentation for Earth observation. Millions of text-labelled masks on multimodal Sentinel imagery, and a human-verified benchmark.</p>
+    <p class="lede"><b>Open-vocabulary segmentation for Earth observation.</b></p>
     <p class="authors">Benedikt Blumenstiel<sup>*</sup> · Hugues Devimeux<sup>*</sup> · Johannes Jakubik · Konrad Schindler</p>
     <p class="affil">IBM Research · ETH Zurich</p>
     <nav class="links" aria-label="Resources">
@@ -40,7 +41,7 @@
     </nav>
     <dl class="stats">
       <div><dt>Training masks</dt><dd>15.8M</dd></div>
-      <div><dt>Distinct labels</dt><dd>31,077</dd></div>
+      <div><dt>Distinct labels</dt><dd>31k</dd></div>
       <div><dt>Synonyms</dt><dd>414K</dd></div>
     </dl>
   </div>
@@ -61,7 +62,7 @@
     <div class="head">
       <h2>Explore the data</h2>
       <p class="prose">Each mask comes with a free-text label taken from OpenStreetMap and Overture semantics, so the vocabulary is open and long-tailed. A few land-cover labels such as shrubland, forest and grassland cover a large share of the masks. Most of the 31,077 labels name specific things: quarries, tidal channels, orchards, cemeteries. The samples cover every continent, following the TerraMesh sampling of MajorTOM and SSL4EO-S12.</p>
-      <p class="hint">Click a location on the map or a label in the vocabulary, or search for a label. Training samples load straight from Hugging Face.</p>
+      <p class="hint">Click a location on the map or a label in the vocabulary, or search for a label. Training previews come with this page; labels without a preview load from Hugging Face.</p>
     </div>
     <div class="toolbar">
       <label class="search" for="q"><span class="sr">Search labels</span>
@@ -116,7 +117,7 @@
       <h3 class="center">Per-label results</h3>
       <p class="prose">Group averages hide large differences between labels. Each radar shows one model’s mIoU for every eval label, sorted from best to worst clockwise. TM-OVS-L (S2) exceeds 50% mIoU on 114 of the 207 labels, GeoPixel on 84 and SAM-3 on none. GeoPixel wins on distinct objects such as running tracks, ruins and grandstands.</p>
     </div>
-    <div class="rhead" aria-live="polite"><h3 id="rlabel"></h3><span id="rinfo" class="muted"></span></div>
+    <div class="rhead" aria-live="polite"><h3 id="rlabel"></h3><span id="rinfo" class="muted"></span><button type="button" class="play" id="rplay" aria-pressed="true">Pause</button></div>
     <div class="radars" id="radars" aria-label="Per-label mIoU per model"></div>
     <p class="hint center">Mean mIoU of each of the 207 eval labels, sorted per model and running clockwise from the top. Many labels have a single sample. Move over a plot to pick the label at that angle and compare it across all models.</p>
 
@@ -125,22 +126,22 @@
       <div class="toolbar">
         <label for="grp">Group <select id="grp"><option value="">All groups</option></select></label>
         <label for="eq">Label <input id="eq" type="search" placeholder="e.g. quarry" autocomplete="off"></label>
-        <label for="sort">Sort <select id="sort">
+        <label for="sort" class="nophone">Sort <select id="sort">
           <option value="id">Sample ID</option>
           <option value="best">TerraMind best first</option>
           <option value="worst">TerraMind worst first</option>
           <option value="gap">Largest disagreement</option>
         </select></label>
-        <label for="op">Overlay <input id="op" type="range" min="0" max="100" value="70"></label>
+        <label for="op" class="nophone">Overlay <input id="op" type="range" min="0" max="100" value="70"></label>
         <button type="button" class="play" id="eplay" aria-pressed="true">Pause</button>
       </div>
+      <div class="rail" id="rail" aria-label="Evaluation samples"></div>
       <div class="selection">
         <h3 id="elbl"></h3><span class="muted" id="einfo"></span>
         <div class="nav"><span class="muted" id="ecount"></span><button id="prev" type="button" aria-label="Previous sample">←</button><button id="next" type="button" aria-label="Next sample">→</button></div>
       </div>
       <div class="panels" id="panels"></div>
       <p class="hint center">Each panel shows one model’s prediction for the queried label in its colour, with the reference outline in red and the IoU with the reference on the right.</p>
-      <div class="rail" id="rail" aria-label="Evaluation samples"></div>
     </div>
   </div>
 </section>
@@ -174,6 +175,7 @@
 <section class="band" id="cite">
   <div class="wrap">
     <h2>Citation</h2>
+    <p class="note">If you use our dataset or evaluation, please cite our paper.</p>
     <pre id="bib">@inproceedings{blumenstiel2026terrameshmasks,
   title     = {TerraMesh-Masks: Open-Vocabulary Segmentation for Earth Observation},
   author    = {Blumenstiel, Benedikt and Devimeux, Hugues and Jakubik, Johannes and Schindler, Konrad},
@@ -181,7 +183,7 @@
   year      = {2026},
 }</pre>
     <div class="center"><button id="copy" type="button" class="btn">Copy BibTeX</button></div>
-    <p class="hint center">If you use the dataset, the evaluation set or TerraMind-OVS, please cite the paper above. The images come from <a href="https://huggingface.co/datasets/ibm-esa-geospatial/TerraMesh">TerraMesh</a> (Blumenstiel et al., 2025), so please cite it as well when you work with the imagery. Questions and issues are welcome on <a href="https://github.com/IBM/TerraMesh-Masks/issues">GitHub</a>.</p>
+    <p class="note">Questions and issues are welcome on <span class="nowrap"><a href="https://github.com/IBM/TerraMesh-Masks/issues">GitHub</a>.</span></p>
   </div>
 </section>
 

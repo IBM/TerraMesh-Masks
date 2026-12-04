@@ -354,7 +354,11 @@ J("data/radar.json").then(({ labels: L }) => {
     $("radars").querySelectorAll(".radar").forEach(r => { const pt = r.querySelector(`.pt[data-i="${i}"]`);
       r.querySelector(".pt.hit")?.classList.remove("hit"); pt.classList.add("hit"); pt.parentNode.append(pt);
       r.querySelector(".val").textContent = `${l.v[r.dataset.m].toFixed(1)}% mIoU`; }); };
+  // Play: walk the TM-OVS-L (S2) ranking clockwise, 3 labels per step; moving over a plot pauses it
+  let rank = 0;
+  const rplay = autoplay($("rplay"), $("radars"), 400, () => { rank = (rank + 3) % L.length; focus(ORD[RAD[0]][rank]); }, ["Pause", "Play"]);
   $("radars").onpointermove = e => { const svg = e.target.closest("svg"); if (!svg) return;  // the label at the cursor angle
+    rplay.stop();
     const b = svg.getBoundingClientRect(), a = Math.atan2(e.clientY - b.top - b.height / 2, e.clientX - b.left - b.width / 2) + Math.PI / 2;
     const o = ORD[svg.parentNode.dataset.m]; focus(o[Math.round((a + 2 * Math.PI) % (2 * Math.PI) / (2 * Math.PI) * o.length) % o.length]); };
   focus(L.findIndex(l => l.l === "athletic running track"));  // a label where the models differ strongly
@@ -383,7 +387,7 @@ function filterEval() {
   if (so === "best") list.sort((a, b) => tmBest(b) - tmBest(a));
   if (so === "worst") list.sort((a, b) => tmBest(a) - tmBest(b));
   if (so === "gap") list.sort((a, b) => spread(b) - spread(a));
-  $("rail").innerHTML = list.map((s, i) => `<button type="button" data-i="${i}" title="${esc(cap(s.label))} · ${esc(s.country)}"><img loading="lazy" alt="${esc(cap(s.label))}" src="data:image/jpeg;base64,${s.thumb}"></button>`).join("");
+  $("rail").innerHTML = list.map((s, i) => `<button type="button" data-i="${i}" aria-label="${esc(cap(s.label))}, ${esc(s.country)}"><img loading="lazy" alt="${esc(cap(s.label))}" src="data:image/jpeg;base64,${s.thumb}"></button>`).join("");
   show(0);
 }
 async function show(i) {
@@ -394,7 +398,7 @@ async function show(i) {
   const btn = rail.children[cur]; if (btn) rail.scrollTo({ left: btn.offsetLeft - rail.clientWidth / 2 + 30, behavior: "smooth" });
   $("ecount").textContent = `${cur + 1} / ${list.length}`;
   $("elbl").textContent = cap(s.label);
-  $("einfo").innerHTML = `<i class="sw dot" style="background:${GROUP_COLORS[s.group]}"></i>${esc(s.group)} · ${esc(where(s))} · ${esc(s.source)} · ${s.date}`;
+  $("einfo").innerHTML = `<i class="sw dot" style="background:${GROUP_COLORS[s.group]}"></i>${esc(s.group)}<span class="nophone"> · ${esc(where(s))} · ${esc(s.source)} · ${s.date}</span>`;
   const d = await evalSample(s.id); if (list[cur] !== s) return;
   const edges = Object.fromEntries(await Promise.all(MODELS.filter(m => d.pred[m]).map(async m => [m, await edge(d.pred[m])]))); if (list[cur] !== s) return;
   const img = `<img alt="" src="data:image/jpeg;base64,${d.rgb}">`, line = ovl(d.gtl, "var(--gt)", "line"), ref = ovl(d.gtl, "var(--gt)", "line ref");
@@ -409,6 +413,13 @@ function openEval(id) {
   show(list.findIndex(s => s.id === id)); eplay.stop();
   $("explorer").scrollIntoView({ behavior: "smooth", block: "start" });
 }
+// Quick label tooltip for the sample strip (the native title tooltip appears too late)
+const rtip = Object.assign(document.createElement("div"), { className: "tip fixed", hidden: true }); document.body.append(rtip);
+$("rail").onmouseover = e => { const b = e.target.closest("button"); if (!b) return; const s = list[+b.dataset.i], r = b.getBoundingClientRect();
+  rtip.innerHTML = `<b>${esc(cap(s.label))}</b><br>${esc(s.group)} · ${esc(s.country)}`; rtip.hidden = false;
+  rtip.style.left = Math.min(r.left, innerWidth - rtip.offsetWidth - 8) + "px"; rtip.style.top = r.bottom + 6 + "px"; };
+$("rail").onmouseleave = () => rtip.hidden = true;
+$("rail").addEventListener("scroll", () => rtip.hidden = true);
 $("rail").onclick = e => { const b = e.target.closest("button"); if (b) show(+b.dataset.i); };
 $("prev").onclick = () => show(cur - 1); $("next").onclick = () => show(cur + 1);
 $("explorer").addEventListener("keydown", e => { if (e.target.matches("input, select")) return;
@@ -437,6 +448,9 @@ J("data/method/steps.json").then(steps => {
   setInterval(() => { if (!stopped && !hovering && !document.hidden) showStep((curStep + 1) % steps.length); }, 6000);
   showStep(0);
 }).catch(() => { $("method").querySelector(".steps").hidden = true; });
+
+// Burger menu: close after picking a link
+document.querySelector(".burger .drop").onclick = e => { if (e.target.closest("a")) e.currentTarget.parentNode.open = false; };
 
 // ---------- Theme changes, citation
 const redraw = () => { drawWorld(); drawVocab(); };
