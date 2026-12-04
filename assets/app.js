@@ -249,8 +249,11 @@ function drawVocab() {
   if (selP && !selP.g) { c.beginPath(); c.arc(selP.px, selP.py, 7, 0, 7); c.strokeStyle = css("--accent"); c.lineWidth = 2; c.stroke(); }
   // document.querySelectorAll("#datasets button").forEach((b, i) => b.setAttribute("aria-pressed", i === ds));
 }
-const vro = new ResizeObserver(() => { VW = 0; sizeVocab(); });  // the world map is hidden on phones, so watch both
-vro.observe(world); vro.observe(voc.parentElement);
+// Redraw in the next frame: resizing inside the observer callback changes the observed box again, and Chrome
+// then drops the following notifications (stale, stretched canvas after shrinking the window)
+const vro = new ResizeObserver(() => requestAnimationFrame(sizeVocab));
+vro.observe(voc.parentElement);
+addEventListener("resize", () => requestAnimationFrame(sizeVocab));
 // $("datasets").innerHTML = vocab.datasets.map(d => `<button type="button" aria-pressed="false">${esc(d)}</button>`).join("");
 // $("datasets").onclick = e => { const b = e.target.closest("button"); if (!b) return; ds = [...b.parentElement.children].indexOf(b); drawVocab(); };
 
