@@ -298,12 +298,14 @@ document.querySelectorAll("[data-src]").forEach(b => b.onclick = () => {
 });
 
 // Gallery arrows scroll by one card
-const gstep = dir => { const g = $("gallery"), w = (g.firstElementChild?.offsetWidth ?? 150) + 12; g.scrollBy({ left: dir * w, behavior: "smooth" }); };
-$("gprev").onclick = () => gstep(-1); $("gnext").onclick = () => gstep(1);
 // Tour: a new eval label every 2.5 s, no sliding (external-dataset rotation disabled: ds = (ds + 1) % vocab.datasets.length)
-const tourLabels = [...new Set(EVAL.map(s => s.label))];
-const tour = autoplay($("tour"), $("explore"), 2500, () => select("tour", pick(tourLabels), true), ["Pause", "Play"]);
-select("tour", pick(tourLabels), true);
+// The tour walks a shuffled list of eval labels; the arrows step through the same list
+const tourLabels = [...new Set(EVAL.map(s => s.label))].sort(() => Math.random() - .5);
+let tourIdx = 0;
+const tour = autoplay($("tour"), $("explore"), 2500, () => select("tour", tourLabels[tourIdx = (tourIdx + 1) % tourLabels.length], true), ["Pause", "Play"]);
+const gstep = dir => select("label", tourLabels[tourIdx = (tourIdx + dir + tourLabels.length) % tourLabels.length]);
+$("gprev").onclick = () => gstep(-1); $("gnext").onclick = () => gstep(1);
+select("tour", tourLabels[0], true);
 
 // ---------- Benchmark bars: overall by default, a group chip switches all bars
 const bench = await J("data/bench.json");
@@ -356,7 +358,7 @@ J("data/radar.json").then(({ labels: L }) => {
       r.querySelector(".val").textContent = `${l.v[r.dataset.m].toFixed(1)}% mIoU`; }); };
   // Play: walk the TM-OVS-L (S2) ranking clockwise, 3 labels per step; moving over a plot pauses it
   let rank = 0;
-  const rplay = autoplay($("rplay"), $("radars"), 400, () => { rank = (rank + 3) % L.length; focus(ORD[RAD[0]][rank]); }, ["Pause", "Play"]);
+  const rplay = autoplay($("rplay"), $("radars"), 1200, () => { rank = (rank + 3) % L.length; focus(ORD[RAD[0]][rank]); }, ["Pause", "Play"]);
   $("radars").onpointermove = e => { const svg = e.target.closest("svg"); if (!svg) return;  // the label at the cursor angle
     rplay.stop();
     const b = svg.getBoundingClientRect(), a = Math.atan2(e.clientY - b.top - b.height / 2, e.clientX - b.left - b.width / 2) + Math.PI / 2;

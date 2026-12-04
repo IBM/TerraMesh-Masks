@@ -76,7 +76,7 @@
       </div>
       <button type="button" class="play" id="tour" aria-pressed="true">Pause</button>
     </div>
-    <div class="selection"><h3 id="sel-title">Tour</h3><span id="sel-info" class="muted"></span>
+    <div class="selection split"><h3 id="sel-title">Tour</h3><span id="sel-info" class="muted"></span>
       <div class="nav"><button id="gprev" type="button" aria-label="Scroll samples left">←</button><button id="gnext" type="button" aria-label="Scroll samples right">→</button></div></div>
     <div class="gallery" id="gallery" aria-live="polite"></div>
     <div class="views">
@@ -117,7 +117,7 @@
       <h3 class="center">Per-label results</h3>
       <p class="prose">Group averages hide large differences between labels. Each radar shows one model’s mIoU for every eval label, sorted from best to worst clockwise. TM-OVS-L (S2) exceeds 50% mIoU on 114 of the 207 labels, GeoPixel on 84 and SAM-3 on none. GeoPixel wins on distinct objects such as running tracks, ruins and grandstands.</p>
     </div>
-    <div class="rhead" aria-live="polite"><h3 id="rlabel"></h3><span id="rinfo" class="muted"></span><button type="button" class="play" id="rplay" aria-pressed="true">Pause</button></div>
+    <div class="rhead"><button type="button" class="play" id="rplay" aria-pressed="true">Pause</button><h3 id="rlabel" aria-live="polite"></h3><span id="rinfo" class="muted"></span></div>
     <div class="radars" id="radars" aria-label="Per-label mIoU per model"></div>
     <p class="hint center">Mean mIoU of each of the 207 eval labels, sorted per model and running clockwise from the top. Many labels have a single sample. Move over a plot to pick the label at that angle and compare it across all models.</p>
 

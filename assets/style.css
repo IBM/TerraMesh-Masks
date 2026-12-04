@@ -135,6 +135,7 @@ figcaption { display: flex; flex-wrap: wrap; justify-content: center; gap: .3rem
 .tip { position: absolute; pointer-events: none; z-index: 2; background: var(--fg); color: var(--bg); font-size: .8rem; line-height: 1.35;
   padding: .3rem .55rem; border-radius: 4px; max-width: 280px; }
 .selection { display: flex; flex-wrap: wrap; gap: .25rem 1rem; align-items: baseline; }
+.selection.split h3 { flex-basis: 100%; }  /* label on its own line, counts + arrows below */
 .selection .nav { margin-left: auto; display: flex; gap: .5rem; align-items: center; font-size: .86rem; }
 .nav button { font: inherit; border: 1px solid var(--line); background: var(--surface); color: var(--fg); border-radius: 6px; padding: .2rem .8rem; cursor: pointer; }
 .gallery { display: flex; gap: 12px; min-height: 180px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: thin; padding: 4px 3px 6px; }
@@ -161,8 +162,11 @@ figcaption { display: flex; flex-wrap: wrap; justify-content: center; gap: .3rem
 .bars .v b { color: var(--fg); font-weight: 500; }
 
 /* Radar plots: one large, six small */
-.rhead { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: .2rem .8rem; min-height: 2.2rem; text-align: center; }
-.rhead h3 { font-size: 1.5rem; }
+/* one fixed row: the button stays put, long labels are cut with an ellipsis */
+.rhead { display: flex; flex-wrap: nowrap; align-items: center; gap: .8rem; height: 2.6rem; min-width: 0; }
+.rhead h3 { font-size: 1.5rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 0 1 auto; }
+.rhead .muted { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 0 1 auto; }
+.rhead .play { flex: none; }
 .radars { display: grid; grid-template-columns: 2fr 3fr; gap: 1rem; align-items: center; }
 .radars .small { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; }
 @media (max-width: 800px) { .radars { grid-template-columns: 1fr; } .radars .small { grid-template-columns: repeat(2, 1fr); } }
@@ -235,7 +239,6 @@ footer .wrap { display: grid; gap: .4rem; }
   background: var(--surface); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 8px 24px rgb(0 0 0 / .15); }
 .burger .drop a { padding: .55rem 1rem; color: var(--fg); text-decoration: none; display: flex; gap: .5em; align-items: center; }
 .burger .drop a:hover { color: var(--accent); }
-.rhead .play { align-self: center; }
 @media (max-width: 800px) {
   .menu, .ext, .nophone { display: none !important; }
   .burger { display: block; }
