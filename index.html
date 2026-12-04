@@ -20,9 +20,11 @@
     <div class="menu">
       <a href="#explore">Explore</a><a href="#benchmark">Benchmark</a><a href="#method">Dataset</a><a href="#model">Model</a>
     </div>
+    <div class="right">
     <div class="ext"><a href="https://arxiv.org/abs/2611.08081"><svg class="ic" aria-hidden="true"><use href="#i-arxiv"/></svg>Paper</a><a href="https://github.com/IBM/TerraMesh-Masks"><svg class="ic" aria-hidden="true"><use href="#i-github"/></svg>Code</a><a href="https://huggingface.co/datasets/ibm-esa-geospatial/TerraMesh-Masks"><svg class="ic" aria-hidden="true"><use href="#i-huggingface"/></svg>Data</a></div>
     <button type="button" id="theme" class="themebtn" aria-label="Switch between light and dark mode" title="Light / dark mode">◐</button>
     <details class="burger"><summary aria-label="Menu">☰</summary><nav class="drop"><a href="#explore">Explore</a><a href="#benchmark">Benchmark</a><a href="#method">Dataset</a><a href="#model">Model</a><a href="https://arxiv.org/abs/2611.08081"><svg class="ic" aria-hidden="true"><use href="#i-arxiv"/></svg>Paper</a><a href="https://github.com/IBM/TerraMesh-Masks"><svg class="ic" aria-hidden="true"><use href="#i-github"/></svg>Code</a><a href="https://huggingface.co/datasets/ibm-esa-geospatial/TerraMesh-Masks"><svg class="ic" aria-hidden="true"><use href="#i-huggingface"/></svg>Data</a></nav></details>
+    </div>
   </div>
 </nav>
 
@@ -30,7 +32,7 @@
   <div class="wrap center">
     <p class="eyebrow">NeurIPS 2026</p>
     <h1>TerraMesh-Masks</h1>
-    <p class="lede"><b>Open-vocabulary segmentation for Earth observation.</b></p>
+    <p class="lede"><b>Open-Vocabulary Segmentation for Earth Observation</b></p>
     <p class="authors">Benedikt Blumenstiel<sup>*</sup> · Hugues Devimeux<sup>*</sup> · Johannes Jakubik · Konrad Schindler</p>
     <p class="affil">IBM Research · ETH Zurich</p>
     <nav class="links" aria-label="Resources">
@@ -50,10 +52,10 @@
   <div class="wrap">
     <div class="head">
       <h2>What is TerraMesh-Masks?</h2>
-      <p class="prose">Open-vocabulary segmentation lets a model segment any concept named in text, without a fixed set of classes. Models built for natural photos transfer poorly to satellite imagery, where scale, sensors and semantics differ, and large Earth-observation datasets for this task have been missing. TerraMesh-Masks pairs 7.55 million multimodal TerraMesh samples (Sentinel-1, Sentinel-2 and elevation) with 15.8 million binary masks. Each mask has a free-text label and synonyms, derived from OpenStreetMap and Overture and checked by a vision-language model. A separate set of 523 expert-verified masks across 207 labels measures how well models segment such concepts at 10&nbsp;m.</p>
+      <p class="prose">Open-vocabulary segmentation lets a model segment any concept, without a fixed set of classes. Models built for natural photos transfer poorly to satellite imagery, where scale, sensors and semantics differ, and large Earth Observation datasets for this task have been missing. TerraMesh-Masks pairs 7.55 million multimodal TerraMesh samples with 15.8 million binary masks. Each mask has a free-text label and synonyms, derived from OpenStreetMap and Overture and checked by a vision-language model. A separate set of 523 expert-verified masks across 207 labels measures how well open-vocabulary models segment such concepts in satellite imagery.</p>
     </div>
     <div class="strip" id="strip" aria-label="Examples from the evaluation set"></div>
-    <p class="hint center">Samples from the human-verified evaluation set, with the reference mask in red. Click one to compare all model predictions.</p>
+    <p class="hint center">Samples from the human-verified evaluation set, with the reference mask in red. Click on an image to see the model predictions.</p>
   </div>
 </section>
 
@@ -61,8 +63,8 @@
   <div class="wrap">
     <div class="head">
       <h2>Explore the data</h2>
-      <p class="prose">Each mask comes with a free-text label taken from OpenStreetMap and Overture semantics, so the vocabulary is open and long-tailed. A few land-cover labels such as shrubland, forest and grassland cover a large share of the masks. Most of the 31,077 labels name specific things: quarries, tidal channels, orchards, cemeteries. The samples cover every continent, following the TerraMesh sampling of MajorTOM and SSL4EO-S12.</p>
-      <p class="hint">Click a location on the map or a label in the vocabulary, or search for a label. Training previews come with this page; labels without a preview load from Hugging Face.</p>
+      <p class="prose">Each mask comes with a free-text label taken from OpenStreetMap and Overture semantics, so the vocabulary is open and long-tailed. Land cover labels such as shrubland, forest and grassland cover a large share of the masks. Most of the 31,077 labels name specific things: quarries, tidal channels, orchards, or cemeteries. The samples cover every continent, following the TerraMesh sampling of MajorTOM and SSL4EO-S12.</p>
+      <p class="hint">Click on a location or select a label in the vocabulary to see previews. Labels without a preview show their sample IDs.</p>
     </div>
     <div class="toolbar">
       <label class="search" for="q"><span class="sr">Search labels</span>
@@ -91,7 +93,7 @@
     </div>
     <div class="groups" id="glegend" aria-label="Evaluation groups"></div>
     <!-- External datasets, hidden for now: <div class="chips" id="datasets" role="group" aria-label="Compare with dataset"></div> -->
-    <p class="hint center">Labels with at least 10 training masks and all eval labels, each embedded as “a satellite image of {label}.” with the OpenCLIP ViT-B/32 text encoder that TerraMind-OVS uses and projected to 2D with t-SNE. Nearby points are semantically similar; distances between clusters are not meaningful.</p>
+    <p class="hint center">Previews include labels with at least 10 training masks and all eval labels, each embedded as “a satellite image of {label}.” with the OpenCLIP ViT-B/32 text encoder and projected to 2D with t-SNE. Nearby points are semantically similar; distances between clusters are not meaningful.</p>
   </div>
 </section>
 
@@ -99,33 +101,12 @@
   <div class="wrap">
     <div class="head">
       <h2>Benchmark</h2>
-      <p class="prose">TerraMesh-Masks-Eval holds 523 human-verified samples covering 207 labels in 14 groups. General-purpose models transfer poorly to 10&nbsp;m imagery. SAM-3 and DINOv3.txt reach 11% and 16% IoU on the queried class, while TerraMind-OVS-L, trained on TerraMesh-Masks, reaches 35%. DINOv3.txt, SegEarth-OV and DINO Soars tend to over-segment, with high recall but low precision. TerraMind-OVS leads in most groups and is strongest on water and land cover. Small built structures such as transport, utilities and recreation stay hard for every model, and GeoPixel handles them best.</p>
+      <p class="prose">TerraMesh-Masks-Eval holds 523 human-verified samples covering 207 labels that we manually sorted into 14 semantic groups. Browse all evaluation samples to see where each model succeeds or fails.</p>
     </div>
-    <div class="chart">
-      <div class="charthead"><span class="muted" id="bscope"></span>
-      <div class="seg" role="group" aria-label="Metric">
-        <button type="button" data-metric="miou" aria-pressed="true">mIoU</button>
-        <button type="button" data-metric="iou" aria-pressed="false" aria-label="IoU of the queried class">IoU<sub>pos</sub></button>
-        <button type="button" data-metric="f1" aria-pressed="false">F1</button>
-      </div></div>
-      <div class="bars" id="bars"></div>
-    </div>
-    <div class="groups" id="bgroups" role="group" aria-label="Group"></div>
-    <p class="hint center">Mean over samples with 95% Student-t confidence interval, all models at 256 × 256 pixels. IoU<sub>pos</sub> is the IoU of the queried class; mIoU averages it with the background IoU. SAM-3 uses a 0.1 score threshold. TM-OVS models use all TerraMesh modalities, TM-OVS-L (S2) only Sentinel-2. Selecting a group also filters the samples below.</p>
-
-    <div class="head">
-      <h3 class="center">Per-label results</h3>
-      <p class="prose">Group averages hide large differences between labels. Each radar shows one model’s mIoU for every eval label, sorted from best to worst clockwise. TM-OVS-L (S2) exceeds 50% mIoU on 114 of the 207 labels, GeoPixel on 84 and SAM-3 on none. GeoPixel wins on distinct objects such as running tracks, ruins and grandstands.</p>
-    </div>
-    <div class="rhead"><button type="button" class="play" id="rplay" aria-pressed="true">Pause</button><h3 id="rlabel" aria-live="polite"></h3><span id="rinfo" class="muted"></span></div>
-    <div class="radars" id="radars" aria-label="Per-label mIoU per model"></div>
-    <p class="hint center">Mean mIoU of each of the 207 eval labels, sorted per model and running clockwise from the top. Many labels have a single sample. Move over a plot to pick the label at that angle and compare it across all models.</p>
-
     <div class="explorer" id="explorer">
-      <p class="prose head">TerraMind-OVS is strongest on land cover, water and settlements, where spectral cues across the whole tile matter. GeoPixel, trained on high-resolution object annotations, is best on transport and recreation, where most masks are small objects. Browse the samples to see where each model succeeds or fails.</p>
       <div class="toolbar">
         <label for="grp">Group <select id="grp"><option value="">All groups</option></select></label>
-        <label for="eq">Label <input id="eq" type="search" placeholder="e.g. quarry" autocomplete="off"></label>
+        <label for="eq">Label <input id="eq" type="search" placeholder="e.g. quarry" autocomplete="off" list="eval-dl"><datalist id="eval-dl"></datalist></label>
         <label for="sort" class="nophone">Sort <select id="sort">
           <option value="id">Sample ID</option>
           <option value="best">TerraMind best first</option>
@@ -141,8 +122,34 @@
         <div class="nav"><span class="muted" id="ecount"></span><button id="prev" type="button" aria-label="Previous sample">←</button><button id="next" type="button" aria-label="Next sample">→</button></div>
       </div>
       <div class="panels" id="panels"></div>
-      <p class="hint center">Each panel shows one model’s prediction for the queried label in its colour, with the reference outline in red and the IoU with the reference on the right.</p>
+      <p class="hint center">Each panel the model prediction for the queried label, with the reference outline in red and the IoU score.</p>
     </div>
+    <hr class="sep">
+    <div class="head">
+      <h3 class="center">Per-group results</h3>
+      <p class="prose">General-purpose models like SAM-3 and DINO.txt transfer poorly to the 10&nbsp;m resolution satellite imagery. DINOv3.txt, SegEarth-OV and DINO Soars tend to over-segment, with high recall but low precision. TerraMind-OVS leads in most groups and is strongest on land cover labels. Small built structures such as transport, utilities and recreation stay hard for every model, and GeoPixel handles them best.</p>
+    </div>
+    <div class="chart">
+      <div class="charthead"><span class="muted" id="bscope"></span>
+      <div class="seg" role="group" aria-label="Metric">
+        <button type="button" data-metric="miou" aria-pressed="true">mIoU</button>
+        <button type="button" data-metric="iou" aria-pressed="false" aria-label="IoU of the queried class">IoU<sub>pos</sub></button>
+        <button type="button" data-metric="f1" aria-pressed="false">F1</button>
+      </div></div>
+      <div class="bars" id="bars"></div>
+    </div>
+    <div class="groups" id="bgroups" role="group" aria-label="Group"></div>
+    <p class="hint center">Mean over samples with 95% Student-t confidence interval. IoU<sub>pos</sub> is the IoU of the queried class; mIoU averages it with the background IoU.</p>
+
+    <hr class="sep">
+    <div class="head">
+      <h3 class="center">Per-label results</h3>
+      <p class="prose">Group averages hide large differences between labels. The radar plots show each model’s mIoU for every eval label, sorted from best to worst clockwise. TM-OVS-L (S2) exceeds 50% mIoU on 114 of the 207 labels, GeoPixel on 84 and SAM-3 on none. GeoPixel performs well on distinct objects such as running tracks, ruins and grandstands.</p>
+    </div>
+    <div class="rhead"><button type="button" class="play" id="rplay" aria-pressed="true">Pause</button><h3 id="rlabel" aria-live="polite"></h3><span id="rinfo" class="muted"></span></div>
+    <div class="radars" id="radars" aria-label="Per-label mIoU per model"></div>
+    <p class="hint center">Mean mIoU of each of the 207 eval labels, sorted per model. Many labels have a single sample, so results are not representative. Move over a plot to pick a specific label and compare it across all models.</p>
+
   </div>
 </section>
 
@@ -163,11 +170,11 @@
   <div class="wrap">
     <div class="head">
       <h2>TerraMind-OVS</h2>
-      <p class="prose">We adapt TerraMind to open-vocabulary segmentation. The multimodal input is encoded by TerraMind, while a frozen CLIP text encoder with a small MLP embeds the query. The decoder predicts 196 binary-mask tokens on a 14&nbsp;×&nbsp;14 grid, which a separately trained mask tokenizer decodes into pixels. Continued pretraining on TerraMesh-Masks takes about 3% of the original TerraMind training, around 250 A100 GPU hours for TerraMind-OVS-L.</p>
+      <p class="prose">As a baseline model, we adapt TerraMind to open-vocabulary segmentation by adding a new binary mask modality. The multimodal input is encoded by TerraMind, while a frozen CLIP text encoder with a small MLP embeds the text query. Both embeddings are the context for the TerraMind decoder, which predicts the binary mask tokens on a 14&nbsp;×&nbsp;14 grid. At inference, a separately trained mask tokenizer decodes the tokens into a mask. Continued pretraining on TerraMesh-Masks run for 3% of the original TerraMind training, around 250 A100 GPU hours for TerraMind-OVS-L.</p>
     </div>
     <figure class="paperfig">
       <img src="assets/img/architecture.png" alt="TerraMind-OVS architecture: multimodal inputs encoded by TerraMind, text query encoded by a frozen CLIP text encoder and MLP, decoder predicting binary mask tokens that are de-tokenized into a mask" width="2400" height="788">
-      <figcaption>Multimodal inputs are patchified and encoded with TerraMind. The text query passes through a frozen CLIP text encoder followed by an MLP. Both embeddings are the context for the TerraMind decoder, which predicts the binary mask tokens. At inference, the predicted tokens are de-tokenized into a mask.</figcaption>
+      <figcaption>Model architecture of the adapted TerraMind-OVS model.</figcaption>
     </figure>
   </div>
 </section>
@@ -175,7 +182,7 @@
 <section class="band" id="cite">
   <div class="wrap">
     <h2>Citation</h2>
-    <p class="note">If you use our dataset or evaluation, please cite our paper.</p>
+    <p class="note">If you use our dataset or evaluation, please cite our paper:</p>
     <pre id="bib">@inproceedings{blumenstiel2026terrameshmasks,
   title     = {TerraMesh-Masks: Open-Vocabulary Segmentation for Earth Observation},
   author    = {Blumenstiel, Benedikt and Devimeux, Hugues and Jakubik, Johannes and Schindler, Konrad},

@@ -1,5 +1,3 @@
-import { loadRGB, loadMask } from "./loader.js";
-
 const $ = id => document.getElementById(id);
 const J = p => fetch(p).then(r => { if (!r.ok) throw new Error(`${p}: HTTP ${r.status}`); return r.json(); });
 const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
@@ -93,9 +91,6 @@ const nearest = (lon, lat, n) => LOCAL.map(r => [r, (r.lon - lon) ** 2 * Math.co
 
 let state = { kind: "tour", value: null }, src = "both", highlight = { ev: [], tr: [] };
 
-let active = 0; const queue = [];  // at most 8 parallel Hugging Face range requests
-const run = () => { while (active < 8 && queue.length) { const job = queue.shift(); active++; job().finally(() => { active--; run(); }); } };
-const enqueue = job => { queue.push(job); run(); };
 const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 
 function trainCard(r) {
@@ -106,25 +101,10 @@ function trainCard(r) {
       <b>${esc(cap(r.l))}</b><span>${esc(where({ country: r.c, lat: r.lat, lon: r.lon }))}</span>`;
     return el;
   }
+  // no local preview: HF range loading (loader.js) was too slow, so show the sample ID instead
   const el = document.createElement("div");
-  el.className = "card";
-  el.innerHTML = `<div class="img"><div class="loading"></div><span class="tag">train</span><span class="hfnote">Loading from Hugging Face</span></div><b>${esc(cap(r.l))}</b><span>${esc(where({ country: r.c, lat: r.lat, lon: r.lon }))}</span>`;
-  el.title = `${cap(r.l)} · ${r.k}`;
-  const t0 = Date.now();  // the note stays at least 2 s, so people see where the image comes from
-  const done = () => setTimeout(() => el.querySelector(".hfnote")?.remove(), Math.max(0, 2000 - (Date.now() - t0)));
-  enqueue(async () => {
-    if (!el.isConnected) return;
-    try {
-      const [img, mask] = await Promise.all([loadRGB(trainMeta.rgb + r.t, r.ro, r.rs), loadMask(trainMeta.mask + r.mt, r.mo, r.ms, r.i)]);
-      const cv = document.createElement("canvas"); cv.width = cv.height = 264;
-      const [R, G, B] = hex(css("--gt"));
-      for (let i = 0; i < mask.length; i++) if (mask[i]) {  // blend the mask colour into the image
-        const p = 4 * i; img.data[p] = (img.data[p] + R) / 2; img.data[p + 1] = (img.data[p + 1] + G) / 2; img.data[p + 2] = (img.data[p + 2] + B) / 2;
-      }
-      cv.getContext("2d").putImageData(img, 0, 0);
-      el.querySelector(".loading").replaceWith(cv); done();
-    } catch { el.querySelector(".loading").outerHTML = `<div class="missing">Could not load from Hugging Face</div>`; el.querySelector(".hfnote")?.remove(); }
-  });
+  el.className = "card"; el.title = `${cap(r.l)} · ${r.k}`;
+  el.innerHTML = `<div class="img"><div class="missing">No preview<br><span class="mono">${esc(r.k)}</span></div><span class="tag">train</span></div><b>${esc(cap(r.l))}</b><span>${esc(where({ country: r.c, lat: r.lat, lon: r.lon }))}</span>`;
   return el;
 }
 
@@ -167,7 +147,7 @@ $("glegend").innerHTML = `<span class="lab">Evaluation groups</span>` + GROUPS.m
 $("glegend").onclick = e => { const b = e.target.closest("button"); if (b) select("group", b.dataset.g); };
 
 // World map (equirectangular, 60°S–84°N)
-const world = $("world"), wctx = world.getContext("2d"), WW = 1200, WH = 600, LAT0 = 84, LAT1 = -60;
+const world = $("world"), wctx = world.getContext("2d"), WW = 1200, WH = 480, LAT0 = 84, LAT1 = -60;
 const dpr = Math.min(devicePixelRatio || 1, 2);
 world.width = WW * dpr; world.height = WH * dpr; wctx.scale(dpr, dpr);
 const px = lon => (lon + 180) / 360 * WW, py = lat => (LAT0 - lat) / (LAT0 - LAT1) * WH, cw = WW / 360, ch = WH / (LAT0 - LAT1);
@@ -332,7 +312,7 @@ function drawBars() {
   $("bscope").textContent = `${bgroup} · ${bgroup === "Overall" ? EVAL.length : bench.groups[bgroup]} samples`;
 }
 $("bgroups").onclick = e => { const b = e.target.closest("button"); if (!b) return;
-  bgroup = b.dataset.g; drawBars(); $("grp").value = bgroup === "Overall" ? "" : bgroup; filterEval(); };
+  bgroup = b.dataset.g; drawBars(); };
 document.querySelectorAll("[data-metric]").forEach(b => b.onclick = () => {
   metric = b.dataset.metric; document.querySelectorAll("[data-metric]").forEach(x => x.setAttribute("aria-pressed", x === b)); drawBars();
 });
@@ -374,6 +354,7 @@ J("data/radar.json").then(({ labels: L }) => {
 });
 
 // ---------- Eval explorer
+$("eval-dl").innerHTML = [...new Set(EVAL.map(s => s.label))].sort().map(l => `<option value="${esc(l)}">`).join("");
 $("grp").innerHTML += GROUPS.map(g => `<option>${esc(g)}</option>`).join("");
 let list = [], cur = 0;
 // 2 px inner outline of a prediction mask (none along the tile border), cached as a data URL
@@ -411,9 +392,10 @@ async function show(i) {
   const d = await evalSample(s.id); if (list[cur] !== s) return;
   const edges = Object.fromEntries(await Promise.all(MODELS.filter(m => d.pred[m]).map(async m => [m, await edge(d.pred[m])]))); if (list[cur] !== s) return;
   const img = `<img alt="" src="data:image/jpeg;base64,${d.rgb}">`, line = ovl(d.gtl, "var(--gt)", "line"), ref = ovl(d.gtl, "var(--gt)", "line ref");
+  // models in bar chart order (overall mIoU)
   $("panels").innerHTML = `<div class="panel"><div class="img">${img}</div><div class="cap"><b>Sentinel-2 RGB</b></div></div>
     <div class="panel"><div class="img">${img}${ovl(d.gt, "var(--gt)")}${line}</div><div class="cap"><b><i class="sw" style="background:var(--gt)"></i>Reference</b></div></div>` +
-    MODELS.map(m => { const v = s.iou[m], p = d.pred[m];
+    [...MODELS].sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b)).map(m => { const v = s.iou[m], p = d.pred[m];
       return `<div class="panel"><div class="img" style="box-shadow:inset 0 0 0 3px ${MODEL_COLORS[m]}">${img}${p ? ovl(p, MODEL_COLORS[m]) + ovlSrc(edges[m], lighten(MODEL_COLORS[m]), "edge") + ref : '<div class="missing">Prediction not published yet</div>'}</div>
       <div class="cap"><b><i class="sw" style="background:${MODEL_COLORS[m]}"></i>${esc(m)}</b><span class="iou">${v == null ? "–" : v.toFixed(1)}</span></div><div class="ioubar"><i style="width:${v ?? 0}%;background:${MODEL_COLORS[m]}"></i></div></div>`; }).join("");
 }
