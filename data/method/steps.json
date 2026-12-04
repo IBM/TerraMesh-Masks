@@ -87,27 +87,27 @@
   "id": "ndvi",
   "title": "NDVI agreement",
   "short": "A spectral score for every mask",
-  "text": "An NDVI agreement score compares vegetation index statistics inside and outside each mask, with special rules for tiny and near-full masks. The agreement is high when the mask looks like its surroundings and low when it stands out, like the ocean.",
+  "text": "An NDVI agreement score compares vegetation index statistics inside and outside each mask, with special rules for tiny and near-full masks. The agreement is high when the mask looks like its surroundings and low when it stands out, like the ocean. Sampling weights each mask by 1 − agreement, so masks that blend in are downweighted.",
   "examples": [
    {
     "img": "data/method/ndvi_case1.jpg",
-    "badge": "case 1",
-    "caption": "bridge, tiny mask, default agreement 1.00"
+    "badge": "case 1 · downweighted",
+    "caption": "tiny mask, agreement 1 by default"
    },
    {
     "img": "data/method/ndvi_case2.jpg",
-    "badge": "case 2",
-    "caption": "forest, near-full mask, agreement 0.92"
+    "badge": "case 2 · downweighted",
+    "caption": "near-full tile with varying NDVI, agreement 0.92"
    },
    {
     "img": "data/method/ndvi_case3_high.jpg",
-    "badge": "case 3",
-    "caption": "forest, similar to surroundings, agreement 0.91"
+    "badge": "case 3 · downweighted",
+    "caption": "similar to surroundings, agreement 0.91"
    },
    {
     "img": "data/method/ndvi_case3_low.jpg",
-    "badge": "case 3",
-    "caption": "ocean, stands out from surroundings, agreement 0.09"
+    "badge": "case 3 · kept",
+    "caption": "stands out from surroundings, agreement 0.09"
    }
   ]
  },

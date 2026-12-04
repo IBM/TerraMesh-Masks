@@ -290,10 +290,11 @@ def build():
 
     # 4 NDVI agreement, one tile per case (NDVI with RGB inset)
     ex = []
-    cases = [("case1", gold_row(gold, "majortom_val_0000012", "infrastructure=bridge, class=bridge"), "majortom_val_0000012", "case 1", "tiny mask"),
-             ("case2", "majortom_val_0000046_mask_0", None, "case 2", "near-full mask"),
-             ("case3_high", "majortom_val_0000024_mask_0", None, "case 3", "similar to surroundings"),
-             ("case3_low", "majortom_val_0000044_mask_0", None, "case 3", "stands out from surroundings")]
+    # badge = effect on sampling, which weights by 1 - agreement (run_labelling.py:169)
+    cases = [("case1", gold_row(gold, "majortom_val_0000012", "infrastructure=bridge, class=bridge"), "majortom_val_0000012", "case 1 · downweighted", "tiny mask, agreement 1 by default"),
+             ("case2", "majortom_val_0000046_mask_0", None, "case 2 · downweighted", "near-full tile with varying NDVI, agreement {a}"),
+             ("case3_high", "majortom_val_0000024_mask_0", None, "case 3 · downweighted", "similar to surroundings, agreement {a}"),
+             ("case3_low", "majortom_val_0000044_mask_0", None, "case 3 · kept", "stands out from surroundings, agreement {a}")]
     for name, src, k, badge, desc in cases:
         if k:  # unreleased candidate
             rgb, ndvi, tf, crs = sample(k); m, _ = rasterize(src.geometry, tf, crs)
@@ -303,10 +304,11 @@ def build():
         case, code, paper = ndvi_agreement(ndvi, m, sub)
         check.append((name, label, m.mean(), case, stored, code, paper))
         ex.append({"img": save(f"ndvi_{name}", ndvi_tile(rgb, ndvi, m)), "badge": badge,
-                   "caption": f"{label}, {desc}, agreement {code:.2f}"})
+                   "caption": desc.format(a=f"{code:.2f}")})
     steps.append({"id": "ndvi", "title": "NDVI agreement", "short": "A spectral score for every mask",
                   "text": "An NDVI agreement score compares vegetation index statistics inside and outside each mask, with special rules for tiny and near-full masks. "
-                          "The agreement is high when the mask looks like its surroundings and low when it stands out, like the ocean.", "examples": ex})
+                          "The agreement is high when the mask looks like its surroundings and low when it stands out, like the ocean. "
+                          "Sampling weights each mask by 1 − agreement, so masks that blend in are downweighted.", "examples": ex})
 
     # 5 expert review: one mask that entered the eval set, three that did not
     ex = []
