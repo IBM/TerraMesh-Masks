@@ -2,8 +2,8 @@
  {
   "id": "sources",
   "title": "Pair images with map polygons",
-  "short": "~93M candidate polygons (paper)",
-  "text": "Every TerraMesh tile is intersected with Overture and OpenStreetMap polygons, which become candidate masks with their map tags. Each released sample keeps up to three masks.",
+  "short": "~93M candidate polygons",
+  "text": "Every TerraMesh sample is intersected with Overture and OpenStreetMap polygons, which become candidate masks with their map tags.",
   "examples": [
    {
     "img": "data/method/sources_rgb.jpg",
@@ -35,8 +35,8 @@
   "examples": [
    {
     "img": "data/method/heuristics_tiny.jpg",
-    "badge": "discarded",
-    "caption": "bridge, too small for 10 m pixels"
+    "badge": "downweighted",
+    "caption": "bridge, small for 10 m pixels"
    },
    {
     "img": "data/method/heuristics_crop.jpg",
@@ -46,7 +46,7 @@
    {
     "img": "data/method/heuristics_full.jpg",
     "badge": "downweighted",
-    "caption": "forest, covers the whole tile"
+    "caption": "forest, very frequent class"
    },
    {
     "img": "data/method/heuristics_river.jpg",
@@ -74,7 +74,7 @@
    {
     "img": "data/method/llm_rejected_grass.jpg",
     "badge": "rejected",
-    "caption": "grass, no visible ground features"
+    "caption": "grass, wrong mask"
    },
    {
     "img": "data/method/llm_rejected_urban.jpg",
@@ -92,7 +92,7 @@
    {
     "img": "data/method/ndvi_case1.jpg",
     "badge": "case 1",
-    "caption": "bridge, tiny mask, agreement 1.00"
+    "caption": "bridge, tiny mask, default agreement 1.00"
    },
    {
     "img": "data/method/ndvi_case2.jpg",
@@ -114,8 +114,8 @@
  {
   "id": "review",
   "title": "Expert review",
-  "short": "2,675 masks reviewed, 523 kept",
-  "text": "Four experts gave 4,211 ratings to 2,675 validation masks. A mask enters the evaluation set only with at least two valid and no invalid votes, so a single doubt, for example an object not visible at 10 m, drops it. Deduplication and a cap of 10 masks per label leave 523.",
+  "short": "2,675 reviewed masks",
+  "text": "Four experts gave 4,211 ratings to 2,675 validation masks. A mask is selected for evaluation only with at least two valid and no invalid votes. Reasons for dropped samples can be wrong labels, incorrect masks or samples that are just not well suitable for evaluation like many near full or tiny masks.",
   "examples": [
    {
     "img": "data/method/review_000376_mask_2.jpg",
