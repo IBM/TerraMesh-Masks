@@ -135,11 +135,13 @@ figcaption { display: flex; flex-wrap: wrap; justify-content: center; gap: .3rem
 .tip { position: absolute; pointer-events: none; z-index: 2; background: var(--fg); color: var(--bg); font-size: .8rem; line-height: 1.35;
   padding: .3rem .55rem; border-radius: 4px; max-width: 280px; }
 .selection { display: flex; flex-wrap: wrap; gap: .25rem 1rem; align-items: baseline; }
+.selection.split { flex-wrap: wrap; align-items: center; }
 .selection.split h3 { flex-basis: 100%; }  /* label on its own line, counts + arrows below */
+.selection.split #sel-info { flex: 1 1 0; min-width: 0; }
 .selection .nav { margin-left: auto; display: flex; gap: .5rem; align-items: center; font-size: .86rem; }
 .nav button { font: inherit; border: 1px solid var(--line); background: var(--surface); color: var(--fg); border-radius: 6px; padding: .2rem .8rem; cursor: pointer; }
 .gallery { display: flex; gap: 12px; min-height: 180px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: thin; padding: 4px 3px 6px; }
-.gallery .card { flex: 0 0 150px; scroll-snap-align: start; animation: fade .6s ease both; }
+.gallery .card { flex: 0 0 150px; align-content: start; scroll-snap-align: start; animation: fade .6s ease both; }
 .gallery .empty { width: 100%; color: var(--muted); padding: 2rem 0; text-align: center; }
 .ov { position: absolute; inset: 0; -webkit-mask-size: 100% 100%; mask-size: 100% 100%; }
 .ov.fill { opacity: var(--op, .7); }

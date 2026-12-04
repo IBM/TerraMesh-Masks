@@ -249,7 +249,8 @@ function drawVocab() {
   if (selP && !selP.g) { c.beginPath(); c.arc(selP.px, selP.py, 7, 0, 7); c.strokeStyle = css("--accent"); c.lineWidth = 2; c.stroke(); }
   // document.querySelectorAll("#datasets button").forEach((b, i) => b.setAttribute("aria-pressed", i === ds));
 }
-new ResizeObserver(() => { VW = 0; sizeVocab(); }).observe(world);
+const vro = new ResizeObserver(() => { VW = 0; sizeVocab(); });  // the world map is hidden on phones, so watch both
+vro.observe(world); vro.observe(voc.parentElement);
 // $("datasets").innerHTML = vocab.datasets.map(d => `<button type="button" aria-pressed="false">${esc(d)}</button>`).join("");
 // $("datasets").onclick = e => { const b = e.target.closest("button"); if (!b) return; ds = [...b.parentElement.children].indexOf(b); drawVocab(); };
 
@@ -359,8 +360,11 @@ J("data/radar.json").then(({ labels: L }) => {
   // Play: walk the TM-OVS-L (S2) ranking clockwise, 3 labels per step; moving over a plot pauses it
   let rank = 0;
   const rplay = autoplay($("rplay"), $("radars"), 1200, () => { rank = (rank + 3) % L.length; focus(ORD[RAD[0]][rank]); }, ["Pause", "Play"]);
+  // While playing, the pointer has to rest ~0.5 s on a plot before it pauses (a quick pass does nothing)
+  let dwell = null, playing = () => $("rplay").getAttribute("aria-pressed") === "true";
+  $("radars").onpointerleave = () => { clearTimeout(dwell); dwell = null; };
   $("radars").onpointermove = e => { const svg = e.target.closest("svg"); if (!svg) return;  // the label at the cursor angle
-    rplay.stop();
+    if (playing()) { if (!dwell) dwell = setTimeout(() => { dwell = null; rplay.stop(); }, 500); return; }
     const b = svg.getBoundingClientRect(), a = Math.atan2(e.clientY - b.top - b.height / 2, e.clientX - b.left - b.width / 2) + Math.PI / 2;
     const o = ORD[svg.parentNode.dataset.m]; focus(o[Math.round((a + 2 * Math.PI) % (2 * Math.PI) / (2 * Math.PI) * o.length) % o.length]); };
   focus(L.findIndex(l => l.l === "athletic running track"));  // a label where the models differ strongly
