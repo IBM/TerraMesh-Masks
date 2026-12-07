@@ -291,7 +291,7 @@ def build():
     # 4 NDVI agreement, one tile per case (NDVI with RGB inset)
     ex = []
     # badge = effect on sampling, which weights by 1 - agreement (run_labelling.py:169)
-    cases = [("case1", gold_row(gold, "majortom_val_0000012", "infrastructure=bridge, class=bridge"), "majortom_val_0000012", "case 1 · downweighted", "tiny mask, agreement 1 by default"),
+    cases = [("case1", gold_row(gold, "majortom_val_0000012", "infrastructure=bridge, class=bridge"), "majortom_val_0000012", "case 1 · dropped", "tiny mask, too small to score"),
              ("case2", "majortom_val_0000046_mask_0", None, "case 2 · downweighted", "near-full tile with varying NDVI, agreement {a}"),
              ("case3_high", "majortom_val_0000024_mask_0", None, "case 3 · downweighted", "similar to surroundings, agreement {a}"),
              ("case3_low", "majortom_val_0000044_mask_0", None, "case 3 · kept", "stands out from surroundings, agreement {a}")]

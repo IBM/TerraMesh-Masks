@@ -57,7 +57,7 @@ sup a { text-decoration: none; font-weight: 600; padding-inline: 1px; }
 .hero { background: var(--hero); padding-block: 3.5rem 3rem; border-bottom: 1px solid var(--line); }
 .hero .center { display: grid; justify-items: center; gap: 1rem; }
 .eyebrow { font-weight: 600; font-size: .95rem; color: var(--accent); }
-.lede { font-size: clamp(1.05rem, 1.8vw, 1.2rem); max-width: 46ch; text-wrap: balance; }
+.lede { font-weight: 500; font-size: clamp(1.05rem, 1.8vw, 1.2rem); max-width: 46ch; text-wrap: balance; }
 .authors { font-weight: 500; font-size: 1rem; }
 .affil { color: var(--muted); font-size: .9rem; margin-top: -.6rem; }
 .authors sup { color: var(--muted); }
