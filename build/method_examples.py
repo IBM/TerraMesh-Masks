@@ -307,8 +307,8 @@ def build():
                    "caption": desc.format(a=f"{code:.2f}")})
     steps.append({"id": "ndvi", "title": "NDVI agreement", "short": "A spectral score for every mask",
                   "text": "An NDVI agreement score compares vegetation index statistics inside and outside each mask, with special rules for tiny and near-full masks. "
-                          "The agreement is high when the mask looks like its surroundings and low when it stands out, like the ocean. "
-                          "Sampling weights each mask by 1 − agreement, so masks that blend in are downweighted.", "examples": ex})
+                          "It is high when the mask looks like its surroundings and low when it stands out, like the ocean. "
+                          "Sampling weights masks by 1 − agreement.", "examples": ex})
 
     # 5 expert review: one mask that entered the eval set, three that did not
     ex = []
