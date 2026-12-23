@@ -103,10 +103,11 @@ hf download ibm-esa-geospatial/TerraMesh-Masks --repo-type dataset --include "va
 If you use TerraMesh-Masks, please cite our [paper](https://arxiv.org/abs/2611.08081):
 
 ```bibtex
-@article{blumenstiel2026terrameshmasks,
+@inproceedings{blumenstiel2026terrameshmasks,
   title={TerraMesh-Masks: Open-Vocabulary Segmentation for Earth Observation},
   author={Blumenstiel, Benedikt and Devimeux, Hugues and Jakubik, Johannes and Schindler, Konrad},
-  journal={arXiv preprint arXiv:2611.08081},
+  booktitle={Advances in Neural Information Processing Systems},
+  volume={39},
   year={2026},
 }
 ```
