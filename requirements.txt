@@ -1,5 +1,5 @@
 zarr==2.18.0
-numcodecs==0.15.1
+numcodecs==0.15.2
 torch
 huggingface_hub
 webdataset
